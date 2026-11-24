@@ -1,0 +1,32 @@
+# Step 0: version N (tag web-lr5, image project-web:lr5) on every Web service, before the change
+$ docker compose run --rm migrate sh /migrate/migrate.sh --list
+applied  900_c09_seed.sql
+applied  901_c09_seed_en.sql
+applied  902_c09_seed_race.sql
+applied  903_dpc_seed.sql
+applied  904_web_seed_passwords.sql
+
+   0.00s web_lr6 versions 2026-11-24T10:30:06+00:00
+   1.42s app-a      project-web:lr5      ["uvicorn","app.main:app","--host","0.0.0.0","--port","8000","--no-access-log"]
+   2.80s app-b      project-web:lr5      ["uvicorn","app.main:app","--host","0.0.0.0","--port","8000","--no-access-log"]
+   3.99s gateway-a  project-web:lr5      ["uvicorn","app.gateway:app","--host","0.0.0.0","--port","8000","--no-access-log","--timeout-graceful-shutdown","25"]
+   5.22s gateway-b  project-web:lr5      ["uvicorn","app.gateway:app","--host","0.0.0.0","--port","8000","--no-access-log","--timeout-graceful-shutdown","25"]
+   6.93s worker     project-web:lr5      ["python","-m","app.worker"]
+   8.19s publisher  project-web:lr5      ["python","-m","app.publisher"]
+   9.26s relay      project-web:lr5      ["python","-m","app.relay"]
+   9.98s app-a: GET /v1/garages -> 200, features = (no field: version N), level fields = ['closed', 'id', 'name', 'spots']
+  10.47s app-b: GET /v1/garages -> 200, features = (no field: version N), level fields = ['closed', 'id', 'name', 'spots']
+# the client of version N against version N
+   0.00s web_lr6 replay 2026-11-24T10:30:19+00:00
+   1.60s client 1.0 -> http://localhost:8080, user t6r-3db1a4fd18 (role user)
+   2.23s garages       GET   /v1/garages                                          -> 200 ok
+   2.24s hours         GET   /v1/levels/center-1/hours?day=2027-11-25             -> 200 ok
+   2.27s list          GET   /v1/bookings?limit=5                                 -> 200 ok
+   2.37s create        POST  /v1/bookings                                         -> 201 ok
+   2.38s repeat        POST  /v1/bookings                                         -> 201 ok
+   2.38s read          GET   /v1/bookings/093f06d6-e789-48d7-b2e9-4fb755fe5ad2    -> 200 ok
+   2.44s change-plate  PATCH /v1/bookings/093f06d6-e789-48d7-b2e9-4fb755fe5ad2    -> 200 ok
+   2.45s cancel        POST  /v1/bookings/093f06d6-e789-48d7-b2e9-4fb755fe5ad2/cancel -> 200 ok
+   2.45s server answer to the old client's create (new fields the old client skips): {'id': '093f06d6-e789-48d7-b2e9-4fb755fe5ad2', 'status': 'confirmed', 'spot_type': None}
+   2.45s answered by {'app-b': 4, 'app-a': 4}
+   2.45s RESULT: all steps ok

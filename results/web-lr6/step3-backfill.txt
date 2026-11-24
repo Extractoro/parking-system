@@ -1,0 +1,20 @@
+# Step 3 BACKFILL: every writer is N+1 (step 2), NULL -> 'regular' in portions of 1000
+   0.00s web_lr6 nulls 2026-11-24T10:34:48+00:00
+   0.00s SELECT spot_type, count(*) FROM booking GROUP BY spot_type: [('regular', 1), (None, 1417)]
+   0.02s default of booking.spot_type: None
+   0.02s levels with EV spots: []
+   0.02s RESULT: 1417 rows with NULL - NOT ready
+$ uv run --no-project --with "psycopg[binary]" python scripts/backfill_spot_type.py --batch 1000 --pause 0.5
+Installed 4 packages in 1.54s
+bookings: 1418, spot_type IS NULL: 1417; portions of 1000, pause 0.5 s
+portion 1: updated 1000, done 1000, NULL left 417, 0.1 s
+portion 2: updated 417, done 1417, NULL left 0, 0.6 s
+finished: 1417 rows in 2 portions, 1.1 s; NULL left 0
+# repeated run
+bookings: 1418, spot_type IS NULL: 0; portions of 1000, pause 0.5 s
+finished: 0 rows in 0 portions, 0.1 s; NULL left 0
+   0.00s web_lr6 nulls 2026-11-24T10:34:58+00:00
+   0.00s SELECT spot_type, count(*) FROM booking GROUP BY spot_type: [('regular', 1418)]
+   0.01s default of booking.spot_type: None
+   0.01s levels with EV spots: []
+   0.01s RESULT: no NULL spot_type - the flag may be turned on

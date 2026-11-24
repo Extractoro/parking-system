@@ -1,0 +1,45 @@
+# Rollback to version N after step 4 (migrations 012-015 applied, no EV spots yet)
+$ APP_TAG=lr5 BUILD=0 sh web/tools/rolling-update.sh app-a app-b
+12:36:36 replacing app-a with project-web:lr5
+  12:36:46 app-a is ready
+12:36:53 replacing app-b with project-web:lr5
+  12:37:03 app-b is ready
+12:37:10 done: app-a app-b replaced
+   1.42s app-a      project-web:lr5      ["uvicorn","app.main:app","--host","0.0.0.0","--port","8000","--no-access-log"]
+   2.85s app-b      project-web:lr5      ["uvicorn","app.main:app","--host","0.0.0.0","--port","8000","--no-access-log"]
+  12.04s app-a: GET /v1/garages -> 200, features = (no field: version N), level fields = ['closed', 'id', 'name', 'spots']
+  13.10s app-b: GET /v1/garages -> 200, features = (no field: version N), level fields = ['closed', 'id', 'name', 'spots']
+# the client of version N against version N on the schema after step 4: create, repeat, list, read, plate, cancel
+   0.00s web_lr6 replay 2026-11-24T10:37:29+00:00
+   0.95s client 1.0 -> http://localhost:8080, user t6r-aa5a587ba0 (role user)
+   1.94s garages       GET   /v1/garages                                          -> 200 ok
+   1.96s hours         GET   /v1/levels/center-1/hours?day=2027-11-25             -> 200 ok
+   1.98s list          GET   /v1/bookings?limit=5                                 -> 200 ok
+   2.07s create        POST  /v1/bookings                                         -> 201 ok
+   2.08s repeat        POST  /v1/bookings                                         -> 201 ok
+   2.09s read          GET   /v1/bookings/6248ad6d-36de-443b-9d59-152a3d22bba5    -> 200 ok
+   2.15s change-plate  PATCH /v1/bookings/6248ad6d-36de-443b-9d59-152a3d22bba5    -> 200 ok
+   2.17s cancel        POST  /v1/bookings/6248ad6d-36de-443b-9d59-152a3d22bba5/cancel -> 200 ok
+   2.17s server answer to the old client's create (new fields the old client skips): {'id': '6248ad6d-36de-443b-9d59-152a3d22bba5', 'status': 'confirmed', 'spot_type': None}
+   2.17s answered by {'app-b': 4, 'app-a': 4}
+   2.17s RESULT: all steps ok
+# the booking made by version N (it does not know spot_type): the default of 013 filled it
+                  id                  |  status   | spot_type | version 
+--------------------------------------+-----------+-----------+---------
+ 6248ad6d-36de-443b-9d59-152a3d22bba5 | cancelled | regular   |       3
+(1 row)
+
+# back to N+1
+$ BUILD=0 sh web/tools/rolling-update.sh app-a app-b
+12:37:34 replacing app-a with project-web:dev
+  12:37:42 app-a is ready
+12:37:49 replacing app-b with project-web:dev
+  12:37:59 app-b is ready
+12:38:06 done: app-a app-b replaced
+   1.29s app-a      project-web:dev      ["uvicorn","app.main:app","--host","0.0.0.0","--port","8000","--no-access-log","--timeout-graceful-shutdown","25"]
+   2.61s app-b      project-web:dev      ["uvicorn","app.main:app","--host","0.0.0.0","--port","8000","--no-access-log","--timeout-graceful-shutdown","25"]
+  11.44s app-a: GET /v1/garages -> 200, features = {'ev_booking': False}, level fields = ['closed', 'ev_spots', 'id', 'name', 'spots']
+  12.36s app-b: GET /v1/garages -> 200, features = {'ev_booking': False}, level fields = ['closed', 'ev_spots', 'id', 'name', 'spots']
+   2.13s server answer to the old client's create (new fields the old client skips): {'id': 'e582a6b5-57ad-435b-bc9a-a16cfddf111d', 'status': 'confirmed', 'spot_type': 'regular'}
+   2.13s answered by {'app-b': 4, 'app-a': 4}
+   2.13s RESULT: all steps ok

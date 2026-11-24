@@ -1,0 +1,6 @@
+$ npx tsc -b && npx eslint src && npm run build
+[2mdist/[22m[32mindex.html                 [39m[1m[2m  0.80 kB[22m[1m[22m[2m │ gzip:  0.43 kB[22m
+[2mdist/[22m[35massets/index-Dbmc0Trf.css  [39m[1m[2m 20.34 kB[22m[1m[22m[2m │ gzip:  4.72 kB[22m
+[2mdist/[22m[36massets/index-Cg1X_1Z5.js   [39m[1m[2m307.84 kB[22m[1m[22m[2m │ gzip: 92.83 kB[22m
+[32m✓ built in 15.43s[39m
+exit 0

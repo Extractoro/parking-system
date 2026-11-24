@@ -1,0 +1,48 @@
+# Step 2 CODE N+1: writes spot_type always, reads COALESCE(spot_type, 'regular'); EV behind the flag ev-booking (off)
+   0.00s web_lr6 nulls 2026-11-24T10:31:49+00:00
+   0.01s SELECT spot_type, count(*) FROM booking GROUP BY spot_type: [(None, 1417)]
+   0.02s default of booking.spot_type: None
+   0.02s levels with EV spots: []
+   0.02s RESULT: 1417 rows with NULL - NOT ready
+$ BUILD=0 sh web/tools/rolling-update.sh
+12:31:50 replacing app-a with project-web:dev
+  12:32:04 app-a is ready
+12:32:11 replacing app-b with project-web:dev
+  12:32:20 app-b is ready
+12:32:28 replacing gateway-a with project-web:dev
+  12:32:37 gateway-a is ready
+12:32:43 replacing gateway-b with project-web:dev
+  12:32:51 gateway-b is ready
+12:32:59 replacing worker with project-web:dev
+12:33:05 replacing publisher with project-web:dev
+12:33:11 replacing relay with project-web:dev
+12:33:16 done: app-a app-b gateway-a gateway-b worker publisher relay replaced
+   0.00s web_lr6 versions 2026-11-24T10:33:19+00:00
+   1.31s app-a      project-web:dev      ["uvicorn","app.main:app","--host","0.0.0.0","--port","8000","--no-access-log","--timeout-graceful-shutdown","25"]
+   2.55s app-b      project-web:dev      ["uvicorn","app.main:app","--host","0.0.0.0","--port","8000","--no-access-log","--timeout-graceful-shutdown","25"]
+   4.08s gateway-a  project-web:dev      ["uvicorn","app.gateway:app","--host","0.0.0.0","--port","8000","--no-access-log","--timeout-graceful-shutdown","25"]
+   5.35s gateway-b  project-web:dev      ["uvicorn","app.gateway:app","--host","0.0.0.0","--port","8000","--no-access-log","--timeout-graceful-shutdown","25"]
+   6.71s worker     project-web:dev      ["python","-m","app.worker"]
+   8.15s publisher  project-web:dev      ["python","-m","app.publisher"]
+   9.45s relay      project-web:dev      ["python","-m","app.relay"]
+  11.33s app-a: GET /v1/garages -> 200, features = {'ev_booking': False}, level fields = ['closed', 'ev_spots', 'id', 'name', 'spots']
+  12.46s app-b: GET /v1/garages -> 200, features = {'ev_booking': False}, level fields = ['closed', 'ev_spots', 'id', 'name', 'spots']
+# the client of version N against N+1
+   0.00s web_lr6 replay 2026-11-24T10:33:34+00:00
+   0.92s client 1.0 -> http://localhost:8080, user t6r-4da973b073 (role user)
+   1.62s garages       GET   /v1/garages                                          -> 200 ok
+   1.63s hours         GET   /v1/levels/center-1/hours?day=2027-11-25             -> 200 ok
+   1.66s list          GET   /v1/bookings?limit=5                                 -> 200 ok
+   1.75s create        POST  /v1/bookings                                         -> 201 ok
+   1.76s repeat        POST  /v1/bookings                                         -> 201 ok
+   1.77s read          GET   /v1/bookings/455e0413-36f6-44dd-89eb-09f8e38133f7    -> 200 ok
+   1.83s change-plate  PATCH /v1/bookings/455e0413-36f6-44dd-89eb-09f8e38133f7    -> 200 ok
+   1.84s cancel        POST  /v1/bookings/455e0413-36f6-44dd-89eb-09f8e38133f7/cancel -> 200 ok
+   1.84s server answer to the old client's create (new fields the old client skips): {'id': '455e0413-36f6-44dd-89eb-09f8e38133f7', 'status': 'confirmed', 'spot_type': 'regular'}
+   1.84s answered by {'app-b': 4, 'app-a': 4}
+   1.84s RESULT: all steps ok
+   0.00s web_lr6 nulls 2026-11-24T10:33:39+00:00
+   0.00s SELECT spot_type, count(*) FROM booking GROUP BY spot_type: [('regular', 1), (None, 1417)]
+   0.02s default of booking.spot_type: None
+   0.02s levels with EV spots: []
+   0.02s RESULT: 1417 rows with NULL - NOT ready

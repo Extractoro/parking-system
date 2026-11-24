@@ -1,0 +1,69 @@
+   0.00s web_lr6 drain-bg 2026-11-24T10:49:23+00:00
+  14.69s 10 clients online through nginx, gateways: {'gateway-b': 5, 'gateway-a': 5}
+  14.69s $ docker compose stop gateway-a; meanwhile every user books 3 times, one round every 3 s
+  26.65s docker compose stop gateway-a: Container parking-system-gateway-a-1  Stopped
+  26.76s   c0: gateways ['gateway-b'], close codes [], database [1, 2, 3], applied [1, 2, 3], twice none -> ok
+  26.76s   c1: gateways ['gateway-b'], close codes [], database [1, 2, 3], applied [1, 2, 3], twice none -> ok
+  26.76s   c2: gateways ['gateway-a', 'gateway-b'], close codes [1012], database [1, 2, 3], applied [1, 2, 3], twice none -> ok
+  26.76s   c3: gateways ['gateway-a', 'gateway-b'], close codes [1012], database [1, 2, 3], applied [1, 2, 3], twice none -> ok
+  26.76s   c4: gateways ['gateway-a', 'gateway-b'], close codes [1012], database [1, 2, 3], applied [1, 2, 3], twice none -> ok
+  26.77s   c5: gateways ['gateway-b'], close codes [], database [1, 2, 3], applied [1, 2, 3], twice none -> ok
+  26.77s   c6: gateways ['gateway-a'], close codes [], database [1, 2, 3], applied [1, 2, 3], twice none -> ok
+  26.77s   c7: gateways ['gateway-a', 'gateway-b'], close codes [1012], database [1, 2, 3], applied [1, 2, 3], twice none -> ok
+  26.77s   c8: gateways ['gateway-b'], close codes [], database [1, 2, 3], applied [1, 2, 3], twice none -> ok
+  26.77s   c9: gateways ['gateway-b'], close codes [], database [1, 2, 3], applied [1, 2, 3], twice none -> ok
+  26.77s gateway-a log:
+    {"time": "2026-11-24T10:49:39.852+00:00", "instance": "gateway-a", "event": "shutdown.draining", "in_flight": 0, "delay_s": 0.0}
+    {"time": "2026-11-24T10:49:39.852+00:00", "instance": "gateway-a", "event": "ws.draining", "connections": 5, "portion": 1, "every_s": 2.0}
+    {"time": "2026-11-24T10:49:39.852+00:00", "instance": "gateway-a", "event": "ws.closed_portion", "closed": 1, "left": 4}
+    {"time": "2026-11-24T10:49:40.320+00:00", "instance": "gateway-a", "event": "ws.refused", "reason": "shutting-down"}
+    {"time": "2026-11-24T10:49:41.853+00:00", "instance": "gateway-a", "event": "ws.closed_portion", "closed": 1, "left": 3}
+    {"time": "2026-11-24T10:49:43.854+00:00", "instance": "gateway-a", "event": "ws.closed_portion", "closed": 1, "left": 2}
+    {"time": "2026-11-24T10:49:44.336+00:00", "instance": "gateway-a", "event": "ws.refused", "reason": "shutting-down"}
+    {"time": "2026-11-24T10:49:45.859+00:00", "instance": "gateway-a", "event": "ws.closed_portion", "closed": 1, "left": 1}
+    {"time": "2026-11-24T10:49:47.860+00:00", "instance": "gateway-a", "event": "ws.closed_portion", "closed": 1, "left": 0}
+    {"time": "2026-11-24T10:49:47.860+00:00", "instance": "gateway-a", "event": "shutdown.closing_listener", "in_flight": 0, "graceful_timeout_s": 25.0}
+    INFO:     Waiting for application shutdown.
+    {"time": "2026-11-24T10:49:48.012+00:00", "instance": "gateway-a", "event": "shutdown.done", "seconds": 8.16, "in_flight": 0}
+    {"time": "2026-11-24T10:49:48.012+00:00", "instance": "gateway-a", "event": "gateway.stopped"}
+  27.46s $ docker compose start gateway-a
+Container parking-system-postgres-1  Waiting
+ Container parking-system-broker-1  Waiting
+ Container parking-system-broker-1  Healthy
+ Container parking-system-postgres-1  Healthy
+ Container parking-system-broker-init-1  Starting
+ Container parking-system-migrate-1  Starting
+ Container parking-system-broker-init-1  Started
+ Container parking-system-migrate-1  Started
+ Container parking-system-broker-init-1  Waiting
+ Container parking-system-migrate-1  Waiting
+ Container parking-system-migrate-1  Exited
+ Container parking-system-broker-init-1  Exited
+ Container parking-system-gateway-a-1  Starting
+ Container parking-system-gateway-a-1  Started
+  44.34s entry requested: operation 5f3800ce; waiting for worker.started, then docker compose stop worker
+  45.15s $ docker compose stop worker
+  47.62s docker compose stop worker: Container parking-system-worker-1  Stopped
+    {"time": "2026-11-24T10:50:07.849+00:00", "instance": "worker", "event": "worker.started", "event_id": "83b8377b-d3b4-4c77-8a81-de6c7a0c28ba", "operation_id": "5f3800ce-5299-42ac-a579-d194dfc3a281", "booking_id": "5f76be
+    {"time": "2026-11-24T10:50:09.399+00:00", "instance": "worker", "event": "process.draining", "signal": "SIGTERM"}
+    {"time": "2026-11-24T10:50:09.400+00:00", "instance": "worker", "event": "consumer.draining", "topic": "domain-events", "group": "worker"}
+    {"time": "2026-11-24T10:50:10.464+00:00", "instance": "worker", "event": "worker.done", "event_id": "83b8377b-d3b4-4c77-8a81-de6c7a0c28ba", "operation_id": "5f3800ce-5299-42ac-a579-d194dfc3a281", "outcome": "succeeded", 
+    {"time": "2026-11-24T10:50:10.468+00:00", "instance": "worker", "event": "consumer.stopped", "topic": "domain-events", "group": "worker", "seconds": 1026.7}
+    {"time": "2026-11-24T10:50:10.470+00:00", "instance": "worker", "event": "process.stopped"}
+  48.33s operation after the stop: succeeded (version 3), processed_message rows 1
+  48.33s $ docker compose start worker
+Container parking-system-postgres-1  Waiting
+ Container parking-system-broker-1  Waiting
+ Container parking-system-postgres-1  Healthy
+ Container parking-system-migrate-1  Starting
+ Container parking-system-broker-1  Healthy
+ Container parking-system-broker-init-1  Starting
+ Container parking-system-broker-init-1  Started
+ Container parking-system-migrate-1  Started
+ Container parking-system-migrate-1  Waiting
+ Container parking-system-broker-init-1  Waiting
+ Container parking-system-migrate-1  Exited
+ Container parking-system-broker-init-1  Exited
+ Container parking-system-worker-1  Starting
+ Container parking-system-worker-1  Started
+  72.42s after the restart the worker log mentions the operation 0 times (0 = the offset was committed, the message is not read again)

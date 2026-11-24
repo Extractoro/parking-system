@@ -1,0 +1,62 @@
+# Run 2: rolling restart N+1 -> N+1 under load (the instances being stopped are N+1: drain of O6.3), 3 min; no nginx reload
+   0.01s web_lr6 versions 2026-11-24T11:10:56+00:00
+   3.54s app-a      project-web:dev      ["uvicorn","app.main:app","--host","0.0.0.0","--port","8000","--no-access-log","--timeout-graceful-shutdown","25"]
+   6.91s app-b      project-web:dev      ["uvicorn","app.main:app","--host","0.0.0.0","--port","8000","--no-access-log","--timeout-graceful-shutdown","25"]
+   9.85s gateway-a  project-web:dev      ["uvicorn","app.gateway:app","--host","0.0.0.0","--port","8000","--no-access-log","--timeout-graceful-shutdown","25"]
+  12.23s gateway-b  project-web:dev      ["uvicorn","app.gateway:app","--host","0.0.0.0","--port","8000","--no-access-log","--timeout-graceful-shutdown","25"]
+  14.96s worker     project-web:dev      ["python","-m","app.worker"]
+  19.27s publisher  project-web:dev      ["python","-m","app.publisher"]
+  21.00s relay      project-web:dev      ["python","-m","app.relay"]
+  21.02s app-a: GET /v1/garages -> 200, features = {'ev_booking': True}, level fields = ['closed', 'ev_spots', 'id', 'name', 'spots']
+  21.05s app-b: GET /v1/garages -> 200, features = {'ev_booking': True}, level fields = ['closed', 'ev_spots', 'id', 'name', 'spots']
+   0.00s web_lr6 rolling 2026-11-24T11:11:23+00:00
+   5.70s feed client of t6l-beecb4e6b7 connected through nginx to gateway-b
+  20.86s $ APP_TAG=dev BUILD=0 sh web/tools/rolling-update.sh   (load running for 15 s)
+  22.18s   rolling: 13:11:45 replacing app-a with project-web:dev
+  67.93s   rolling:   13:12:31 app-a is ready
+  72.33s   rolling: 13:12:36 replacing app-b with project-web:dev
+ 126.53s   rolling:   13:13:30 app-b is ready
+ 130.18s   rolling: 13:13:33 replacing gateway-a with project-web:dev
+ 155.74s   rolling:   13:13:59 gateway-a is ready
+ 159.20s   rolling: 13:14:03 replacing gateway-b with project-web:dev
+ 185.62s   rolling:   13:14:29 gateway-b is ready
+ 189.43s   rolling: 13:14:33 replacing worker with project-web:dev
+ 202.80s   rolling: 13:14:46 replacing publisher with project-web:dev
+ 224.66s   rolling: 13:15:08 replacing relay with project-web:dev
+ 243.40s   rolling: 13:15:27 done: app-a app-b gateway-a gateway-b worker publisher relay replaced
+ 243.45s rolling update finished in 222.6 s; load goes on until 3.0 min
+ 243.93s load stopped; the feed client reached position 488 of head 488 0.0 s after the last request
+ 243.94s duration 238.2 s, HTTP requests 5880 (24.7/s), instances {'app-b': 2861, 'app-a': 3019}
+ 243.94s   ok (2xx) 5880, domain refusals (4xx) 0, technical (5xx + no answer) 0 = 0.000 % (limit 0.5 %)
+ 243.94s   by route and status: {'GET /v1/bookings 200': 1470, 'GET /v1/garages 200': 1470, 'POST /v1/bookings 201': 1470, 'POST /v1/bookings/{id}/cancel 200': 1470}
+ 243.94s   operations: {'book ok': 1470, 'cancel ok': 1470}
+ 243.94s   technical errors: none
+ 243.94s   per 10 s (from the start of the script):
+ 243.94s        0-10  s ok     2 domain   0 tech   0
+ 243.94s       10-20  s ok     5 domain   0 tech   0
+ 243.94s       20-30  s ok   195 domain   0 tech   0 <- rolling update
+ 243.94s       30-40  s ok   239 domain   0 tech   0 <- rolling update
+ 243.94s       40-50  s ok   159 domain   0 tech   0 <- rolling update
+ 243.94s       50-60  s ok   219 domain   0 tech   0 <- rolling update
+ 243.94s       60-70  s ok   175 domain   0 tech   0 <- rolling update
+ 243.94s       70-80  s ok   265 domain   0 tech   0 <- rolling update
+ 243.94s       80-90  s ok   112 domain   0 tech   0 <- rolling update
+ 243.94s       90-100 s ok   146 domain   0 tech   0 <- rolling update
+ 243.94s      100-110 s ok   202 domain   0 tech   0 <- rolling update
+ 243.94s      110-120 s ok   202 domain   0 tech   0 <- rolling update
+ 243.94s      120-130 s ok   285 domain   0 tech   0 <- rolling update
+ 243.94s      130-140 s ok   259 domain   0 tech   0 <- rolling update
+ 243.94s      140-150 s ok   293 domain   0 tech   0 <- rolling update
+ 243.94s      150-160 s ok   337 domain   0 tech   0 <- rolling update
+ 243.94s      160-170 s ok   344 domain   0 tech   0 <- rolling update
+ 243.94s      170-180 s ok   340 domain   0 tech   0 <- rolling update
+ 243.94s      180-190 s ok   345 domain   0 tech   0 <- rolling update
+ 243.94s      190-200 s ok   335 domain   0 tech   0 <- rolling update
+ 243.94s      200-210 s ok   310 domain   0 tech   0 <- rolling update
+ 243.94s      210-220 s ok   354 domain   0 tech   0 <- rolling update
+ 243.94s      220-230 s ok   274 domain   0 tech   0 <- rolling update
+ 243.94s      230-240 s ok   348 domain   0 tech   0 <- rolling update
+ 243.94s      240-250 s ok   135 domain   0 tech   0 <- rolling update
+ 243.94s feed client: sessions 2, gateways in order ['gateway-b', 'gateway-a'], close codes [1012, None]
+ 243.94s   database: 488 notifications of t6l-beecb4e6b7, head 488; the client applied 488 (last_applied 488), via {'live': 481, 'history': 7}, skipped duplicates 3
+ 243.94s   missing none, applied twice none; positions in order without gaps: True
