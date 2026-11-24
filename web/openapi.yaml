@@ -5,11 +5,18 @@
 openapi: 3.1.0
 info:
   title: C09 Паркінги — Web API
-  version: 1.0.0
+  version: 1.1.0
   description: |
     Бронювання місць на рівнях паркінгу на кілька годин. Помилки — Problem Details (RFC 9457,
     `application/problem+json`). Ідентифікатори — рядки. Гроші — ціле число копійок і валюта.
     Час — RFC 3339 зі зміщенням зони паркінгу; інтервали — `[початок, кінець)` у цілих годинах.
+
+    1.1.0 (ЛР6): місця із зарядкою для електромобілів. Лише нові поля: `spot_type` у запиті й
+    відповіді бронювання, `ev_spots` у каталозі й рівнях, `ev_free` / `ev_spots` у годинах,
+    `features.ev_booking` у каталозі. Старі поля й їхній зміст не змінено, тому клієнт 1.0 (тег
+    `web-lr5`, збережені запити `docs/client-v1.json`) працює без змін; видаляти нічого не потрібно.
+    Під час коректного завершення екземпляра (SIGTERM) будь-який маршрут, крім службових, може
+    відповісти 503 `shutting-down` з `Retry-After: 1`; nginx передає такий запит іншому екземпляру.
   license:
     name: MIT
     identifier: MIT
@@ -61,6 +68,10 @@ paths:
         - service
       operationId: getReady
       summary: Готовність приймати запити (база доступна, процес не завершується)
+      description: |
+        503 `{"status": "draining"}` з першої миті після SIGTERM (ЛР6, О6.3) або коли база недоступна.
+        Прапорець лише повідомляє: нові запити отримують 503 `shutting-down`, потім процес закриває
+        слухач і дороблює розпочаті запити (не довше 25 с).
       security: []
       responses:
         "200":
@@ -201,6 +212,16 @@ paths:
                     type: array
                     items:
                       $ref: "#/components/schemas/Garage"
+                  features:
+                    type: object
+                    description: |
+                      ЛР6: перемикачі функцій сервера. `ev_booking` — прапорець `ev-booking` (flagd); лише
+                      коли він `true`, клієнт пропонує вибір типу місця, а `spot_type: ev` приймається.
+                    required:
+                      - ev_booking
+                    properties:
+                      ev_booking:
+                        type: boolean
               examples:
                 demo:
                   value:
@@ -211,15 +232,20 @@ paths:
                         tariff_minor_per_hour: 3000
                         currency: UAH
                         spots: 81
+                        ev_spots: 6
                         levels:
                           - id: mall-1
                             name: Level 1
                             spots: 40
+                            ev_spots: 6
                             closed: false
                           - id: mall-one
                             name: VIP level (1 spot)
                             spots: 1
+                            ev_spots: 0
                             closed: false
+                    features:
+                      ev_booking: true
 
   /v1/levels/{id}/hours:
     parameters:
@@ -359,6 +385,7 @@ paths:
                         from_hour: "2027-06-15T18:00:00+03:00"
                         to_hour: "2027-06-15T21:00:00+03:00"
                         hours: 3
+                        spot_type: regular
                         tariff_minor_per_hour: 3000
                         price_minor: 9000
                         currency: UAH
@@ -454,6 +481,7 @@ paths:
                     from_hour: "2027-06-15T18:00:00+03:00"
                     to_hour: "2027-06-15T21:00:00+03:00"
                     hours: 3
+                    spot_type: regular
                     tariff_minor_per_hour: 3000
                     price_minor: 9000
                     currency: UAH
@@ -1122,7 +1150,11 @@ components:
             - UAH
         spots:
           type: integer
-          description: Сума місць усіх рівнів
+          description: Сума звичайних місць усіх рівнів
+        ev_spots:
+          type: integer
+          minimum: 0
+          description: ЛР6. Сума місць із зарядкою всіх рівнів (окремо від `spots`)
         levels:
           type: array
           items:
@@ -1163,6 +1195,9 @@ components:
           type: string
         spots:
           type: integer
+        ev_spots:
+          type: integer
+          minimum: 0
         closed:
           type: boolean
     Level:
@@ -1180,6 +1215,11 @@ components:
         spots:
           type: integer
           minimum: 1
+          description: Звичайні місця (без зарядки)
+        ev_spots:
+          type: integer
+          minimum: 0
+          description: ЛР6. Місця із зарядкою для електромобілів, додатково до `spots`
         closed:
           type: boolean
           description: Закритий рівень не приймає нових бронювань
@@ -1205,6 +1245,10 @@ components:
           type: string
         spots:
           type: integer
+        ev_spots:
+          type: integer
+          minimum: 0
+          description: ЛР6. Місця із зарядкою рівня
         closed:
           type: boolean
         hours:
@@ -1223,8 +1267,16 @@ components:
               free:
                 type: integer
                 minimum: 0
+                description: Вільні звичайні місця (як у версії 1.0)
               spots:
                 type: integer
+              ev_free:
+                type: integer
+                minimum: 0
+                description: ЛР6. Вільні місця із зарядкою
+              ev_spots:
+                type: integer
+                minimum: 0
     BookingCreate:
       type: object
       required:
@@ -1248,6 +1300,17 @@ components:
           minLength: 2
           maxLength: 12
           description: Номер авто (текст)
+        spot_type:
+          type: string
+          enum:
+            - regular
+            - ev
+          default: regular
+          description: |
+            ЛР6. Необов’язкове: клієнт 1.0 його не надсилає й бронює звичайне місце. `ev` — місце із
+            зарядкою (пул `level_hour_ev`, ємність `level.ev_spots`) лише коли прапорець `ev-booking`
+            увімкнено, інакше 422 з полем `body.spot_type`; немає вільного місця із зарядкою — 409
+            `no-free-spots` з `spot_type: ev`.
     BookingPatch:
       type: object
       additionalProperties: false
@@ -1276,6 +1339,7 @@ components:
         - version
         - created_at
         - expires_at
+        - spot_type
       properties:
         id:
           type: string
@@ -1285,6 +1349,12 @@ components:
           type: string
         plate:
           type: string
+        spot_type:
+          type: string
+          enum:
+            - regular
+            - ev
+          description: ЛР6. Тип місця; бронювання, створене версією 1.0 до заповнення, — `regular`
         from_hour:
           type: string
           format: date-time

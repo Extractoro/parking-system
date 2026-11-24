@@ -1,5 +1,29 @@
 # Стан проєкту C09 «Паркінги»
 
+## Етап 12 - Web ЛР6: **виконано** (2026-11-24, відповідальна Дарина)
+
+Пункти: О6.1, О6.3 (ядро), О6.2, О6.4. `checks.yaml` → `web.items += О6.2, О6.4`. Міграції 012-015 (expand,
+NOT NULL NOT VALID + DEFAULT, VALIDATE, IN), 905 (`mall-1.ev_spots = 6`); прапорець `ev-booking` увімкнено в
+`web/configs/flags/flags.json`. Образ `project-web:dev` перезібрано; версія N - `project-web:lr5` з тегу `web-lr5`.
+nginx: `resolve` замість reload, `non_idempotent`; команда шлюзів + `--timeout-graceful-shutdown 25`.
+
+| Перевірка | Результат |
+|---|---|
+| `pytest web/server/tests` | 67 passed (+8 ЛР6: replay клієнта N, нові поля, пул EV за прапорцем, 422 невідомого типу, 409 без місць EV, схема 2 у outbox, подія схеми 1 і 2 через worker). З повним набором разом із сервісом `stream` DPC (брокер ~170 % CPU, затримка публікації до 24 с) - 1-2 нестабільні тести часу, щоразу інші; окремо проходять |
+| `pytest dpc/api/tests` (регрес) | 61 passed, 2 skipped |
+| `npx @redocly/cli lint web/openapi.yaml`; `asyncapi validate`; `docker compose config --quiet`; `tsc -b`, `eslint` | valid, 12 давніх попереджень; valid; CONFIG_OK; без помилок |
+| О6.1 кроки (`step0`-`step5`) | `--list` після кожного кроку; backfill 1417 рядків за 2 порції (1.1 с); SQL «немає NULL» = 0 → прапорець; off → 422, on → 201 EV, 409 другий EV, регулярне без `spot_type` 201 |
+| Повернення до N після кроку 4 | клієнт N на N 8/8, рядок N `spot_type = regular`; потім N+1 8/8 |
+| N після бронювань EV (`n-sees-ev`) | скасування EV через N → `level_hour` free 2 замість 1, `level_hour_ev` 0 замість 1; 3 звичайні на 2 місцях |
+| О6.2 | replay клієнта N на N+1 8/8; подія схеми 1 з фікстури → worker N+1 `succeeded` |
+| О6.3 (`drain`, `drain-bg`) | 6 розпочатих на app-a відповіли після SIGTERM, нові → app-b, `shutdown.done` 4.06 с; gateway-a 5 × 1012 по одному на 2 с, 10 клієнтів 3/3; worker дороблює й фіксує; relay не фіксує зсув під час очікування |
+| О6.4 (`rolling`, 7 сервісів) | N → N+1: 6056 запитів / 217.6 с, 0 технічних; N+1 → N+1: 5880 / 238.2 с, 0; клієнт сповіщень 502/502 і 488/488; зі `nginx -s reload` - 0.352 % і 0.406 % |
+
+Plan Change: PC-31 (nginx `resolve`, без reload), PC-32 (`DEFAULT 'regular'` у 013 для межі повернення), PC-33
+(обробник SIGTERM з lifespan, той самий запуск N і N+1), PC-34 (номери міграцій, `features.ev_booking`, досліди -
+`web_lr6.py`, два прогони О6.4). Нові рішення M42-M49. Не зроблено: Д6.1-Д6.4 (не вибрані); зайнятість DPC не
+враховує місць EV (таблиці DPC).
+
 ## Етап 11 - DPC ЛР6: **виконано** (2026-11-19, відповідальний Вадим)
 
 Пункти: О6.1, О6.2 (ядро), О6.3. `checks.yaml` → `dpc.items += О6.3`, `dpc.coordinators`, `lease_ttl_s: 5`, `dpc.history`.

@@ -295,9 +295,76 @@ uvicorn віддає як HTTP 403 (PC-22).
 Д5.1); «Місце звільнилося» не зроблено - у системі немає підписок на рівень.
 Докладно: [results/web-lr5/README.md](results/web-lr5/README.md).
 
-### Web ЛР6
+### Web ЛР6. Зміна системи та поступове оновлення
 
-_Заповнюється в ЛР6._
+Зміна картки - місця із зарядкою для електромобілів. Клієнт попередньої версії (N, тег `web-lr5`) без типу місця й
+далі бронює звичайне місце; `level.spots` і `level_hour.free` лишаються звичайними місцями, місця EV - окремий пул
+`level.ev_spots` / `level_hour_ev` з тим самим блокуванням годин у порядку часу.
+
+| Крок (окремий коміт) | Що | Повернути N можна? |
+|---|---|---|
+| 1 expand | міграція 012: `level.ev_spots`, `level_hour_ev`, `booking.spot_type NULL` | так |
+| 2 код N+1 | `spot_type` у запиті (`regular` типово, `ev` лише з прапорцем, інакше 422) і відповіді; читання `COALESCE(spot_type, 'regular')`; каталог і години - нові поля `ev_spots`, `ev_free`, `features.ev_booking` | так |
+| 3 backfill | `scripts/backfill_spot_type.py`: NULL → `regular` порціями по 1000 з паузою, коли всі записувачі - N+1 | так |
+| 4 constraint | 013 `DEFAULT 'regular'` + `CHECK (spot_type IS NOT NULL) NOT VALID`, 014 `VALIDATE CONSTRAINT`, 015 `CHECK (spot_type IN ('regular','ev'))` | так (перевірено) |
+| 5 дані й прапорець | 905 `mall-1.ev_spots = 6`; SQL `SELECT count(*) FROM booking WHERE spot_type IS NULL` = 0 → `ev-booking` on у `web/configs/flags/flags.json` | ні: лише вперед |
+| contract | нічого: старі поля не застаріли й не змінили змісту | - |
+
+**Прапорець.** flagd (сервіс `flags`), OFREP `POST /ofrep/v1/evaluate/flags/ev-booking`, кеш у процесі 5 с;
+flagd недоступний → вимкнено. Клієнт бачить прапорець у `features.ev_booking` каталогу й лише тоді показує вибір
+Regular / EV charging; список бронювань має значок EV.
+
+**Межа повернення - до кроку 5.** `APP_TAG=lr5 BUILD=0 sh web/tools/rolling-update.sh app-a app-b`: N не читає нових
+колонок, а її вставка отримує `DEFAULT 'regular'`. Перевірено після кроку 4: N створює, повторює з тим самим ключем,
+читає, змінює номер і скасовує (8/8 запитів клієнта N), її рядок має `regular`; потім знову N+1. Після появи
+бронювань EV N бачить їх як звичайні: скасування через N повертає години в звичайний пул - дослід дав 3 звичайні
+бронювання на 2 місцях і втрачене місце EV. Тому після кроку 5 зупинити нове - лише вимкнути прапорець.
+
+**Сумісність (О6.2).** `docs/client-v1.json` - запити клієнта N у форматі `check --replay`; тест надсилає їх до N+1.
+
+| Клієнт \ сервер | N | N+1 |
+|---|---|---|
+| N | так | так: нові поля пропускає, без `spot_type` - звичайне місце (`test_lr6.py::test_1`) |
+| N+1 | так, без EV: немає `features`, вибору немає | так |
+
+| Подія \ обробник | worker N | worker N+1 |
+|---|---|---|
+| `booking.created`, `entry.requested` v1 (без `spot_type`) | так | так: звичайне місце (`test_7[1]`, фікстура події N) |
+| ті самі v2 (`schema_version: 2`, `spot_type`) | так: додані поля пропускає | так (`test_7[2]`) |
+
+**Коректне завершення (О6.3).** SIGTERM (`app/shutdown.py`, з lifespan перед обробником uvicorn): `/ready` 503,
+нові запити - 503 `shutting-down` (`Retry-After: 1`, nginx передає їх іншому екземпляру), через 1 с закривається
+слухач, розпочаті запити дороблюються (`--timeout-graceful-shutdown 25`, `stop_grace_period` 30 с). Шлюз:
+рукостискання - 503, з'єднання - 1012 порціями 20 % кожні 2 с. publisher, worker, relay дороблюють порцію /
+повідомлення, фіксують лише зафіксоване в базі й виходять. Дослід: 6 довгих запитів на app-a в мить SIGTERM - усі
+відповіли (4 × 200, 2 × 201, бронювання в базі), нові пішли на app-b, `shutdown.done` за 4.06 с; gateway-a закрив
+5 з'єднань по одному кожні 2 с, 10 клієнтів дочитали 3 з 3 сповіщень без пропусків і дублів; worker дороблив
+відкриття шлагбаума після SIGTERM і не прочитав його вдруге.
+
+**Поступове оновлення (О6.4).** Під навантаженням (8 потоків: бронювання з `Idempotency-Key`, список, каталог, скасування) і з підключеним клієнтом сповіщень `rolling-update.sh` по черзі замінює app-a, app-b, gateway-a, gateway-b, worker, publisher, relay. Технічна помилка - 5xx або немає відповіді на будь-яку HTTP-спробу; 4xx окремо. N → N+1: 6056 запитів за 217.6 с, 0 технічних, 0 відмов 4xx; N+1 → N+1: 5880 за 238.2 с, 0 технічних. Клієнт сповіщень отримав 1012, перепідключився й дочитав 502 з 502 і 488 з 488 без пропусків і дублів. Перші два прогони зі `nginx -s reload` у скрипті дали 0.352 % і 0.406 % (обрив keep-alive під час reload) - звідси PC-31.
+
+nginx: `proxy_next_upstream error timeout http_502 http_503 non_idempotent`. Повтор POST дозволено лише тому, що
+головна операція має `Idempotency-Key` (повтор отримує збережений результат, нічого не бронює вдруге), PATCH -
+`If-Match` (повтор після застосованої зміни - 412), скасування безпечне для повтору; 503 `shutting-down` і відмова
+з'єднання означають, що запит не виконувався. Імена upstream перерозв'язуються кожні 2 с (`resolve`), тож скрипт не
+робить `nginx -s reload`, який обривав keep-alive з'єднання клієнтів (PC-31).
+
+```bash
+sh web/tools/rolling-update.sh                                   # збирання, потім 7 сервісів по черзі
+APP_TAG=lr5 BUILD=0 sh web/tools/rolling-update.sh app-a app-b   # повернення до N (до кроку 5)
+uv run --no-project --python 3.13 --with httpx --with "psycopg[binary]" --with websockets \
+    python experiments/web_lr6.py replay|nulls|flag|n-sees-ev|drain|drain-bg|rolling
+```
+
+| Пункт | Де реалізовано | Перевірка та свідчення |
+|---|---|---|
+| О6.1 Зміна й повернення | міграції 012-015, 905; `bookings.py`, `catalog.py`, `flags.py`; `scripts/backfill_spot_type.py`; клієнт `BookingPage.tsx` | кроки з `--list` після кожного; backfill 1417 рядків за 2 порції; прапорець off → 422, on → 201; повернення N після кроку 4 - 8/8 (`step*.txt`, `rollback-*.txt`) |
+| О6.2 Сумісність | `docs/client-v1.json`, `events.py` (схема 2), `worker.py` | `test_lr6.py` 8 passed; replay на N і N+1 - 8/8 |
+| О6.3 Коректне завершення | `shutdown.py`, `middleware.py`, `gateway.py` (`drain`), `broker.py`, `retrying.py` | `drain-app.txt`, `drain-gateway-worker.txt` |
+| О6.4 Поступове оновлення | `web/tools/rolling-update.sh`, `nginx.conf`, `web_lr6.py rolling` | N → N+1: 6056 запитів, 217.6 с, технічних 0 %; N+1 → N+1: 5880, 238.2 с, 0 %; клієнт сповіщень - усі без пропусків і дублів (`rolling-*.txt`) |
+
+Межі: повернення до N - лише до кроку 5; місця EV не входять у зайнятість DPC (Web не пише таблиць DPC); запит,
+довший за 25 с, скасовується (транзакція відкочується). Докладно: [results/web-lr6/README.md](results/web-lr6/README.md).
 
 ### DPC ЛР1. Сервіс із чергою та модель виконання
 
@@ -533,6 +600,7 @@ uv run experiments/dpc_lr6.py unfenced     # без захисту: FENCING=off 
 | Вхід, доступ, CORS (Web ЛР3) | `web_lr3_checks.py` | `results/web-lr3/checks.txt` |
 | Довга операція й відмови (Web ЛР4) | `web_lr4.py e2e\|publisher\|worker\|rejected\|simdown\|dpcdown` | `results/web-lr4/` |
 | Квиток, два шлюзи, відновлення (Web ЛР5) | `web_lr5.py auth\|two\|window\|gateway\|parallel\|e2e\|ending` (`--with websockets`) | `results/web-lr5/` |
+| Кроки зміни, повернення N, сумісність, SIGTERM, поступове оновлення (Web ЛР6) | `web_lr6.py replay\|nulls\|flag\|n-sees-ev\|drain\|drain-bg\|rolling` (`--with websockets`) | `results/web-lr6/` |
 | Черга, гонка, час, зупинка (DPC ЛР1) | `dpc_lr1_overload.py`, `_race`, `_timing`, `_drain` | `results/dpc-lr1/` |
 | Точність, режими, прискорення (DPC ЛР2) | `dpc_lr2_compute.py accuracy\|modes\|bench\|health` | `results/dpc-lr2/` |
 | Відмова після ефекту, local проти ray, обмеження задач (DPC ЛР3) | `dpc_lr3.py fault\|compare\|inflight`; режими `EXECUTION=local\|ray`, `RECEIVER_DELAY_MS` | `results/dpc-lr3/` |
@@ -552,6 +620,7 @@ uv run experiments/dpc_lr6.py unfenced     # без захисту: FENCING=off 
 | `publisher_before_send` (Web ЛР4) | `docker compose exec publisher touch /faults/publisher_before_send` |
 | `after_external_before_commit` (Web ЛР4) | `docker compose exec worker touch /faults/after_external_before_commit` |
 | Зупинка шлюзу (Web ЛР5) | `docker compose stop gateway-a`, потім `docker compose start gateway-a` |
+| SIGTERM під довгими запитами (Web О6.3) | `?debug_delay_ms=6000` на будь-якому маршруті (`FAULTS=on`), потім `docker compose stop app-a`; журнал - `shutdown.draining`, `shutdown.closing_listener`, `shutdown.done`; `docker compose start app-a` |
 | SIGTERM з повною чергою (DPC Д1.4) | `docker compose stop api`, потім `docker compose start api` |
 | Аварія потокової задачі (DPC О5.4) | `docker compose kill stream`, потім `docker compose up -d stream` (той самий checkpoint `/data/checkpoints/main`) |
 | Втрата виконавця Spark (DPC О4.5) | `docker compose kill spark-worker-1` під час refresh, потім `docker compose up -d spark-worker-1`; журнал - таблиця виконавців Spark UI (:4040 або сервер історії :18080, профіль `extras`) |
@@ -565,6 +634,7 @@ uv run experiments/dpc_lr6.py unfenced     # без захисту: FENCING=off 
 - Перехоплений токен діє до виходу або 8 год; кількість спроб входу не обмежена.
 - Поки симулятор недоступний, обробник чекає на одній події без межі спроб.
 - Сповіщення наживо може прийти двічі або не прийти (розрив, зупинка шлюзу); рівно один раз - за позицією в клієнті, пропущене дочитується зі стрічки.
+- Web ЛР6: повернення до версії N - лише до кроку 5 (після бронювань EV N повертає їхні години в звичайний пул); запит, довший за 25 с після SIGTERM, скасовується; місця EV не входять у зайнятість DPC.
 - Черга DPC у пам'яті: аварія процесу (не SIGTERM) втрачає `queued`-запити (`lost-on-restart`).
 - DPC ЛР3: один ефект на ключ перевірено для відмови процесу-виконавця Ray; відмову самого api і втрату вузла Ray не досліджували.
 - DPC ЛР4: звіт = еталон на двох наборах; втрату виконавця перевірено на стадії читання; відмову драйвера (`spark-runner`) не досліджували - запуск треба повторити, `current` лишається попереднім.
@@ -580,7 +650,7 @@ uv run experiments/dpc_lr6.py unfenced     # без захисту: FENCING=off 
 
 | Учасник | Реалізовані пункти й досліди |
 |---|---|
-| Дарина | Web ЛР1, ЛР3; DPC ЛР1, ЛР2, ЛР4; екрани клієнта |
+| Дарина | Web ЛР1, ЛР3, ЛР6; DPC ЛР1, ЛР2, ЛР4; екрани клієнта |
 | Вадим | Web ЛР2, ЛР4, ЛР5; DPC ЛР3, ЛР5, ЛР6; інфраструктура, зв'язок Web↔DPC |
 
 ### Використані бібліотеки
@@ -594,6 +664,7 @@ uv run experiments/dpc_lr6.py unfenced     # без захисту: FENCING=off 
 | numpy, multiprocessing | обчислення блоками, пул процесів | `dpc/api/app/integrate.py` |
 | PySpark, pyarrow | пакетний звіт; еталон і генератор Parquet | `dpc/spark/jobs/report.py`, `dpc/api/app/reference.py`, `dpc/tools/generator/` |
 | React, Vite | клієнт | `web/client/` |
+| flagd (OFREP) | прапорець функції `ev-booking` (Web ЛР6) | сервіс `flags`, `web/configs/flags/flags.json`, `web/server/app/flags.py` |
 | py-spy, matplotlib | профіль і рисунки дослідів | `experiments/` |
 
 Каркаси курсів: `a-kovt/web-interactions-course`, `a-kovt/distributed-parallel-computing-course` (MIT).

@@ -3,8 +3,11 @@
 asyncapi: 3.0.0
 info:
   title: C09 Паркінги - події Web
-  version: 1.0.0
+  version: 1.1.0
   description: |
+    1.1.0 (ЛР6): `booking.created` і `entry.requested` - схема 2 (`data.schema_version: 2`, `data.spot_type`).
+    Схема 1 (без цих полів) лишається чинною для подій, записаних версією N: worker N+1 обробляє обидві.
+
     Події пише лише таблиця вихідних подій (`outbox`) у транзакції, що змінює предметний стан;
     публікатор надсилає збережений конверт без змін, тож повторна публікація зберігає `id`.
     Сутність усіх подій `domain-events` - бронювання: ключ повідомлення й `subject` - id бронювання, тому події
@@ -127,6 +130,16 @@ components:
                     format: date-time
                   hours:
                     type: integer
+                  schema_version:
+                    type: integer
+                    enum: [2]
+                    description: |
+                      ЛР6. Схема `data`. Немає поля - схема 1 (версія N, тег web-lr5). Схема 2 лише додає поля:
+                      обробник схеми 1 їх пропускає, обробник схеми 2 читає подію схеми 1 як `spot_type: regular`.
+                  spot_type:
+                    type: string
+                    enum: [regular, ev]
+                    description: ЛР6. Тип місця бронювання; у події схеми 1 немає - звичайне місце
       examples:
         - payload:
             specversion: "1.0"
@@ -143,6 +156,8 @@ components:
               level_id: center-1
               from_hour: "2026-11-11T09:00:00.000Z"
               hours: 2
+              schema_version: 2
+              spot_type: regular
     EntryRequested:
       name: entry.requested
       headers:
@@ -172,6 +187,16 @@ components:
                     type: string
                   plate:
                     type: string
+                  schema_version:
+                    type: integer
+                    enum: [2]
+                    description: |
+                      ЛР6. Схема `data`. Немає поля - схема 1 (версія N, тег web-lr5). Схема 2 лише додає поля:
+                      обробник схеми 1 їх пропускає, обробник схеми 2 читає подію схеми 1 як `spot_type: regular`.
+                  spot_type:
+                    type: string
+                    enum: [regular, ev]
+                    description: ЛР6. Тип місця бронювання; у події схеми 1 немає - звичайне місце
     EntryOpened:
       name: entry.opened
       headers:

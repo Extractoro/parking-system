@@ -85,11 +85,11 @@
 
 | Lab | ID | Ядро/О/Д | Описание | Компонент | Файлы | Тесты | Evidence | Status |
 |---|---|---|---|---|---|---|---|---|
-| ЛР6 | О6.1 | Ядро | Запланована зміна та повернення попередньої версії. | — | — | — | — | not_started |
-| ЛР6 | О6.2 | О | Сумісність. | — | — | — | — | not_started |
-| ЛР6 | О6.3 | Ядро | Готовність і коректне завершення. | — | — | — | — | not_started |
-| ЛР6 | О6.4 | О | Поступове оновлення під навантаженням. | — | — | — | — | not_started |
-| ЛР6 | Д6.1 | Д | Запис архітектурного рішення у відповідь на зміну вимоги. | — | — | — | — | not_started |
-| ЛР6 | Д6.2 | Д | Канаркове оновлення з частиною трафіку на новій версії. | — | — | — | — | not_started |
-| ЛР6 | Д6.3 | Д | Прапорці функцій як окремий сервіс конфігурації. | — | — | — | — | not_started |
-| ЛР6 | Д6.4 | Д | Розгортання системи на кількох вузлах (Docker Swarm або Kubernetes) і поступове оновлення засобами оркестра… | — | — | — | — | not_started |
+| ЛР6 | О6.1 | Ядро | Запланована зміна та повернення попередньої версії. | Web API, PostgreSQL, flagd, клієнт | migrations/012-015, 905; bookings.py, catalog.py, flags.py; scripts/backfill_spot_type.py; BookingPage.tsx, BookingsPage.tsx; web/configs/flags/flags.json | test_lr6.py::test_2-6; experiments/web_lr6.py nulls, flag, n-sees-ev, replay; scripts/screenshots/web-lr6.py | кроки 1-5 з `--list` після кожного; backfill 1417 рядків за 2 порції; прапорець off → 422, on → 201; N після кроку 4 - 8/8 запитів клієнта N; N після EV - 3 бронювання на 2 місцях (results/web-lr6/step*.txt, rollback-*.txt) | done |
+| ЛР6 | О6.2 | О | Сумісність. | Web API, worker | docs/client-v1.json, tests/compat_replay.py, events.py (схема 2), worker.py, tests/fixtures/entry_requested_v1.json | test_lr6.py::test_1, test_7[1], test_7[2] | replay клієнта N на N і N+1 - 8/8; подія схеми 1 з фікстури → `succeeded`, «Barrier opened»; таблиці сумісності в README | done |
+| ЛР6 | О6.3 | Ядро | Готовність і коректне завершення. | app-a/b, gateway-a/b, publisher, worker, relay, nginx | shutdown.py, lifecycle.py, middleware.py, gateway.py (`drain`), broker.py, retrying.py, background.py, publisher.py; nginx.conf | experiments/web_lr6.py drain, drain-bg | 6 розпочатих на app-a відповіли після SIGTERM, нові → app-b, `/ready` 503, `shutdown.done` 4.06 с; gateway-a 5 × 1012 по одному на 2 с, 10 клієнтів 3/3; worker дороблює й фіксує, relay не фіксує зсув при очікуванні (results/web-lr6/drain-*.txt) | done |
+| ЛР6 | О6.4 | О | Поступове оновлення під навантаженням. | усі сервіси Web, nginx | web/tools/rolling-update.sh, nginx.conf (`resolve`, `non_idempotent`) | experiments/web_lr6.py rolling | N → N+1: 6056 запитів, 217.6 с, 0 технічних; N+1 → N+1: 5880, 238.2 с, 0; клієнт сповіщень без пропусків і дублів; із reload - 0.352 % / 0.406 % (PC-31) (results/web-lr6/rolling-*.txt) | done |
+| ЛР6 | Д6.1 | Д | Запис архітектурного рішення у відповідь на зміну вимоги. | — | — | — | — | skipped |
+| ЛР6 | Д6.2 | Д | Канаркове оновлення з частиною трафіку на новій версії. | — | — | — | — | skipped |
+| ЛР6 | Д6.3 | Д | Прапорці функцій як окремий сервіс конфігурації. | — | — | — | — | skipped |
+| ЛР6 | Д6.4 | Д | Розгортання системи на кількох вузлах (Docker Swarm або Kubernetes) і поступове оновлення засобами оркестра… | — | — | — | — | skipped |
