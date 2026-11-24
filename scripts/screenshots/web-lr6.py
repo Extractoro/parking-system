@@ -101,7 +101,7 @@ def main() -> None:
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch(channel="msedge")
-            ctx = browser.new_context(viewport={"width": 1180, "height": 1000}, device_scale_factor=2)
+            ctx = browser.new_context(viewport={"width": 820, "height": 1400}, device_scale_factor=2)
             page = ctx.new_page()
             login(page)
 
