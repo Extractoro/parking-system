@@ -9,8 +9,8 @@
 # One image serves every Web service (project-web:${APP_TAG:-dev}), so it is built once (`build app-a`;
 # building several services in parallel fails with "image ... already exists"). Stopping an instance is
 # `up --force-recreate`: the old container gets SIGTERM and drains (O6.3, app/shutdown.py), the new one starts.
-# nginx resolves the upstream names when it loads its configuration, so it is reloaded after every app-* /
-# gateway-* replacement (the new container may have a new address).
+# nginx re-resolves the upstream names every 2 s (resolve in nginx.conf, PC-31), so it is NOT reloaded: a
+# reload closes the idle keep-alive connections of the clients, and a request sent on one of them fails.
 #
 # Meanwhile run the load in another terminal and count failed requests (the guide: <= 0.5 %).
 # Readiness is asked from inside the Compose network by a throw-away curl container, so the
@@ -56,9 +56,7 @@ for svc in $SERVICES; do
   case "$svc" in
     app-*|gateway-*)
       wait_ready "$svc"
-      $COMPOSE exec -T nginx nginx -t
-      $COMPOSE exec -T nginx nginx -s reload
-      sleep 3
+      sleep 3  # nginx re-resolves the name (valid=2s); the failed mark of the old address expires (2s)
       ;;
     *)
       sleep 2  # publisher, worker, relay have no /ready; they start reading at once
