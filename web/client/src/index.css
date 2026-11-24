@@ -1061,6 +1061,15 @@ details.support summary {
   color: var(--accent-hover);
 }
 
+/* lab 6: a booking of a spot with an EV charger */
+.badge.ev {
+  background: var(--success-soft);
+  color: var(--success);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+
 .empty {
   padding: 32px 24px;
   display: flex;

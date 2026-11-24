@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ApiError, api, type Booking, type Garage, type HourSlot } from './api'
+import { ApiError, api, type Booking, type Garage, type HourSlot, type SpotType } from './api'
 import { NavLink, ProblemAlert } from './components'
 import { isRetryable, withRetries, type AttemptInfo } from './retry'
 import type { View } from './shared'
@@ -34,6 +34,8 @@ type FieldErrors = { plate?: string; hours?: string }
 
 export default function BookingPage({ params, setParams, onNavigate }: Props) {
   const [garages, setGarages] = useState<Garage[] | null>(null)
+  // lab 6: the server says whether EV spots may be booked (the flag ev-booking); a server of version N says nothing
+  const [evBooking, setEvBooking] = useState(false)
   const [loadError, setLoadError] = useState<unknown>(null)
   const [slots, setSlots] = useState<Record<string, HourSlot[]>>({})
   const [plate, setPlate] = useState(() => sessionStorage.getItem('plate') ?? '')
@@ -56,7 +58,10 @@ export default function BookingPage({ params, setParams, onNavigate }: Props) {
 
   const loadGarages = useCallback(() => {
     setLoadError(null)
-    api.garages().then(setGarages, setLoadError)
+    api.catalog().then((c) => {
+      setGarages(c.garages)
+      setEvBooking(c.evBooking)
+    }, setLoadError)
   }, [])
   useEffect(loadGarages, [loadGarages])
 
@@ -76,6 +81,12 @@ export default function BookingPage({ params, setParams, onNavigate }: Props) {
   const fromParam = params.get('from')
   const from = fromParam && Date.parse(fromParam) >= nowHour ? fromParam : null
   const hours = Math.min(MAX_HOURS, Math.max(1, Number(params.get('hours')) || 2))
+  // lab 6: the choice of the spot type exists only while the flag is on and the level has EV spots;
+  // otherwise every booking is a regular one and the request has no spot_type (as client N sends it)
+  const evOffered = evBooking && (level?.ev_spots ?? 0) > 0
+  const spotType: SpotType = evOffered && params.get('spot') === 'ev' ? 'ev' : 'regular'
+  const freeOf = (h: HourSlot) => (spotType === 'ev' ? (h.ev_free ?? 0) : h.free)
+  const spotsOf = (h: HourSlot) => (spotType === 'ev' ? (h.ev_spots ?? 0) : h.spots)
 
   // free spots of the chosen day and the next one (a booking may cross midnight)
   const loadSlots = useCallback(() => {
@@ -103,7 +114,8 @@ export default function BookingPage({ params, setParams, onNavigate }: Props) {
     for (let i = 0; i < hours; i++) {
       const t = start + i * HOUR_MS
       picked.add(t)
-      if (conflictAt === null && freeAt.get(t)?.free === 0) conflictAt = t
+      const slot = freeAt.get(t)
+      if (conflictAt === null && slot && freeOf(slot) === 0) conflictAt = t
     }
   }
 
@@ -176,7 +188,13 @@ export default function BookingPage({ params, setParams, onNavigate }: Props) {
       startedRef.current = Date.now()
     }
     const key = keyRef.current
-    const data = { level_id: level.id, from_hour: from, hours, plate: plate.trim() }
+    const data = {
+      level_id: level.id,
+      from_hour: from,
+      hours,
+      plate: plate.trim(),
+      ...(evOffered ? { spot_type: spotType } : {}),
+    }
     setSending(true)
     setError(null)
     setResult(null)
@@ -316,10 +334,33 @@ export default function BookingPage({ params, setParams, onNavigate }: Props) {
                   onClick={() => select({ level: l.id, from: undefined })}
                 >
                   <span style={{ fontWeight: 500 }}>{l.name}</span>
-                  <span className="muted small">{l.closed ? 'closed' : `${l.spots} ${l.spots === 1 ? 'spot' : 'spots'}`}</span>
+                  <span className="muted small">
+                    {l.closed ? 'closed' : `${l.spots} ${l.spots === 1 ? 'spot' : 'spots'}`}
+                    {!l.closed && evBooking && (l.ev_spots ?? 0) > 0 ? ` · ${l.ev_spots} EV` : ''}
+                  </span>
                 </button>
               ))}
             </div>
+
+            {evOffered && (
+              <div role="radiogroup" aria-label="Spot type" className="chips spot-types">
+                {(['regular', 'ev'] as const).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    role="radio"
+                    className="level"
+                    aria-checked={spotType === t}
+                    onClick={() => select({ spot: t === 'ev' ? 'ev' : undefined, from: undefined })}
+                  >
+                    <span style={{ fontWeight: 500 }}>{t === 'ev' ? 'EV charging' : 'Regular'}</span>
+                    <span className="muted small">
+                      {t === 'ev' ? `${level?.ev_spots} spots with a charger` : `${level?.spots} spots`}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
 
             <div className="days" aria-label="Day">
               {days.map((d) => (
@@ -344,12 +385,14 @@ export default function BookingPage({ params, setParams, onNavigate }: Props) {
                   const t = Date.parse(h.hour)
                   const inRange = picked.has(t)
                   const past = t < nowHour
-                  const full = h.free === 0
-                  const few = !full && h.free < h.spots && h.free <= Math.max(3, Math.round(h.spots * 0.15))
+                  const free = freeOf(h)
+                  const spots = spotsOf(h)
+                  const full = free === 0
+                  const few = !full && free < spots && free <= Math.max(3, Math.round(spots * 0.15))
                   const cls = past
                     ? 'slot past'
                     : ['slot', full && 'full', few && 'few', inRange && (full ? 'conflict' : 'picked')].filter(Boolean).join(' ')
-                  const state = past ? 'past' : full ? 'full' : `${h.free} free`
+                  const state = past ? 'past' : full ? 'full' : `${free} free`
                   return (
                     <button
                       key={h.hour}
@@ -357,7 +400,7 @@ export default function BookingPage({ params, setParams, onNavigate }: Props) {
                       className={cls}
                       disabled={past || (full && !inRange)}
                       aria-pressed={inRange && !past}
-                      aria-label={`${time(h.hour, tz)}, ${past ? 'already passed' : full ? 'no free spots' : `${h.free} free`}`}
+                      aria-label={`${time(h.hour, tz)}, ${past ? 'already passed' : full ? 'no free spots' : `${free} free`}`}
                       onClick={() => pickHour(h.hour)}
                     >
                       <span className="t mono">{time(h.hour, tz)}</span>
@@ -395,7 +438,14 @@ export default function BookingPage({ params, setParams, onNavigate }: Props) {
                 <Check color="var(--success)" size={22} />
               </span>
               <div>
-                <h2>Spot booked</h2>
+                <h2>
+                  {result.spot_type === 'ev' ? 'EV spot booked' : 'Spot booked'}
+                  {result.spot_type === 'ev' && (
+                    <span className="badge ev" style={{ marginLeft: 8, verticalAlign: 'middle' }}>
+                      EV
+                    </span>
+                  )}
+                </h2>
                 <p className="muted" style={{ margin: '4px 0 0' }}>
                   {garage?.name} · {level?.name} · {dateLong(dayOf(result.from_hour, tz))},{' '}
                   <span className="mono">
@@ -431,6 +481,12 @@ export default function BookingPage({ params, setParams, onNavigate }: Props) {
                     <dt>Level</dt>
                     <dd>{level?.name ?? '—'}</dd>
                   </div>
+                  {evOffered && (
+                    <div>
+                      <dt>Spot</dt>
+                      <dd>{spotType === 'ev' ? 'EV charging' : 'Regular'}</dd>
+                    </div>
+                  )}
                   <div>
                     <dt>Date</dt>
                     <dd>{dateLong(day)}</dd>
@@ -555,7 +611,7 @@ export default function BookingPage({ params, setParams, onNavigate }: Props) {
                   <div className="alert alert-danger" role="alert">
                     <AlertIcon color="var(--danger)" />
                     <span>
-                      No free spots at <strong>{time(conflictAt, tz)}</strong>. Change the start or the duration.
+                      No free {spotType === 'ev' ? 'EV spots' : 'spots'} at <strong>{time(conflictAt, tz)}</strong>. Change the start or the duration.
                     </span>
                   </div>
                 )}

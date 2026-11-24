@@ -34,7 +34,19 @@ export interface Level {
   id: string
   name: string
   spots: number
+  /** lab 6: spots with an EV charger, in addition to `spots` (absent on a server of version N) */
+  ev_spots?: number
   closed: boolean
+}
+
+/** lab 6: the type of a booked spot; a server of version N knows only regular spots */
+export type SpotType = 'regular' | 'ev'
+
+/** GET /v1/garages with the feature switches of the server (lab 6) */
+export interface Catalog {
+  garages: Garage[]
+  /** the flag ev-booking: only then the client offers the choice of the spot type */
+  evBooking: boolean
 }
 
 export interface Garage {
@@ -44,6 +56,7 @@ export interface Garage {
   tariff_minor_per_hour: number
   currency: string
   spots: number
+  ev_spots?: number
   levels: Level[]
 }
 
@@ -51,6 +64,8 @@ export interface HourSlot {
   hour: string
   free: number
   spots: number
+  ev_free?: number
+  ev_spots?: number
 }
 
 export interface LevelHours {
@@ -76,6 +91,7 @@ export interface Booking {
   status: string
   version: number
   created_at: string
+  spot_type?: SpotType
 }
 
 /** Long operation of lab 4 (open the barrier): GET Location until succeeded or failed. */
@@ -111,6 +127,7 @@ export interface BookingCreate {
   from_hour: string
   hours: number
   plate: string
+  spot_type?: SpotType
 }
 
 export interface Me {
@@ -239,6 +256,11 @@ export const api = {
   me: () => request<Me>('/v1/me').then((r) => r.body),
 
   garages: () => request<{ items: Garage[] }>('/v1/garages').then((r) => r.body.items),
+  catalog: (): Promise<Catalog> =>
+    request<{ items: Garage[]; features?: { ev_booking?: boolean } }>('/v1/garages').then((r) => ({
+      garages: r.body.items,
+      evBooking: r.body.features?.ev_booking === true,
+    })),
 
   levelHours: (levelId: string, day: string) =>
     request<LevelHours>(`/v1/levels/${encodeURIComponent(levelId)}/hours?day=${encodeURIComponent(day)}`).then((r) => r.body),

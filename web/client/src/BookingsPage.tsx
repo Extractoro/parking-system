@@ -375,6 +375,11 @@ export default function BookingsPage({ params, setParams, onNavigate }: Props) {
                     {g?.name ?? 'Parking'} · {levelName(b)}
                   </strong>
                   <span className={`badge ${b.status}`}>{STATUS[b.status] ?? b.status}</span>
+                  {b.spot_type === 'ev' && (
+                    <span className="badge ev" title="Spot with an EV charger">
+                      EV
+                    </span>
+                  )}
                 </div>
                 <div className="booking-meta">
                   <span className="mono" style={{ color: 'var(--ink)' }}>
