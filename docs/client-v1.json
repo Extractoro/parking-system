@@ -1,0 +1,69 @@
+{
+  "client_version": "1.0",
+  "description": "Saved requests of the client of version N (tag web-lr5) of C09 «Паркінги», format web/docs/compat-table.md. Sent as an ordinary user (role user). The booking is a year ahead on center-1 (not race-test, not the levels of the experiments) and the last step cancels it, so repeated runs do not fill the hour.",
+  "steps": [
+    {
+      "name": "garages",
+      "method": "GET",
+      "path": "/v1/garages",
+      "status": 200,
+      "fields": ["items", "items.0.id", "items.0.name", "items.0.tz", "items.0.tariff_minor_per_hour", "items.0.currency", "items.0.spots", "items.0.levels.0.id", "items.0.levels.0.spots", "items.0.levels.0.closed"]
+    },
+    {
+      "name": "hours",
+      "method": "GET",
+      "path": "/v1/levels/center-1/hours?day=2027-11-25",
+      "status": 200,
+      "fields": ["level_id", "tz", "spots", "closed", "hours.0.hour", "hours.0.free", "hours.0.spots"]
+    },
+    {
+      "name": "list",
+      "method": "GET",
+      "path": "/v1/bookings?limit=5",
+      "status": 200,
+      "fields": ["items", "next_cursor"]
+    },
+    {
+      "name": "create",
+      "method": "POST",
+      "path": "/v1/bookings",
+      "body": { "level_id": "center-1", "from_hour": "2027-11-25T10:00:00+02:00", "hours": 2, "plate": "AA1234BB" },
+      "idempotent": true,
+      "status": 201,
+      "save": "booking",
+      "fields": ["id", "level_id", "garage_id", "plate", "from_hour", "to_hour", "hours", "price_minor", "currency", "status", "version"]
+    },
+    {
+      "name": "repeat",
+      "method": "POST",
+      "path": "/v1/bookings",
+      "body": { "level_id": "center-1", "from_hour": "2027-11-25T10:00:00+02:00", "hours": 2, "plate": "AA1234BB" },
+      "same_key_as": "create",
+      "status": 201,
+      "same_id_as": "booking"
+    },
+    {
+      "name": "read",
+      "method": "GET",
+      "path": "/v1/bookings/{booking}",
+      "status": 200,
+      "fields": ["id", "status", "plate", "version"]
+    },
+    {
+      "name": "change-plate",
+      "method": "PATCH",
+      "path": "/v1/bookings/{booking}",
+      "body": { "plate": "BB4321AA" },
+      "if_match_from": "read",
+      "status": 200,
+      "fields": ["id", "plate", "version"]
+    },
+    {
+      "name": "cancel",
+      "method": "POST",
+      "path": "/v1/bookings/{booking}/cancel",
+      "status": 200,
+      "fields": ["id", "status"]
+    }
+  ]
+}

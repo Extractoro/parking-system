@@ -1,0 +1,18 @@
+{
+  "_comment": "entry.requested of schema 1 as version N (web-lr5) wrote it to the outbox (copied from outbox seq 1 of the stand, 2026-11-11); no schema_version, no spot_type. test_lr6.py replaces the ids in braces.",
+  "specversion": "1.0",
+  "id": "{event_id}",
+  "source": "parking-web",
+  "type": "entry.requested",
+  "subject": "{booking_id}",
+  "time": "2026-11-11T09:57:39.754Z",
+  "datacontenttype": "application/json",
+  "data": {
+    "entity_id": "{booking_id}",
+    "entity_version": 1,
+    "operation_id": "{operation_id}",
+    "user_id": "{user_id}",
+    "garage_id": "{garage_id}",
+    "plate": "AA 1234 BB"
+  }
+}
