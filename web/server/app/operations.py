@@ -59,6 +59,7 @@ async def _start_entry(conn: AsyncConnection, booking_id: str, user_id: str) -> 
     cur = await conn.execute(
         """
         SELECT b.id, b.version, b.status, b.plate, b.from_hour, b.hours, l.garage_id,
+               COALESCE(b.spot_type, 'regular') AS spot_type,
                EXISTS (SELECT 1 FROM entry e WHERE e.booking_id = b.id AND e.direction = 'in') AS entered
         FROM booking b JOIN level l ON l.id = b.level_id
         WHERE b.id = %s AND b.user_id = %s
@@ -94,11 +95,14 @@ async def _start_entry(conn: AsyncConnection, booking_id: str, user_id: str) -> 
         (op_id, user_id, booking_id),
     )
     op = await cur.fetchone()
+    # schema 2 (lab 6): + schema_version, spot_type (the worker of schema 1 ignores them)
     await events.add_event(conn, events.ENTRY_REQUESTED, booking_id, b["version"], {
+        "schema_version": events.SCHEMA_VERSION,
         "operation_id": op_id,
         "user_id": user_id,
         "garage_id": b["garage_id"],
         "plate": b["plate"],
+        "spot_type": b["spot_type"],
     })
     # 202 leaves the server only after the COMMIT in idempotency.execute
     return Outcome(202, view(op), {"Location": f"/v1/operations/{op_id}", "Retry-After": str(RETRY_AFTER_S)})

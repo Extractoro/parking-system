@@ -105,8 +105,10 @@ async def _commit(event: dict[str, Any], op: dict[str, Any], result: dict[str, A
                    WHERE id = %s AND state IN ('pending', 'running')""",
                 (Jsonb({"opened_at": opened_at, "effect_id": result["effect_id"]}), op["id"]),
             )
+            # schema 1 and 2 of entry.requested: without spot_type the booking was a regular spot
+            text = "Barrier opened: EV spot with a charger" if events.spot_type(data) == "ev" else "Barrier opened"
             await notifications.add_notification(conn, op["user_id"], "entry.opened", {
-                "text": "Barrier opened", "operation_id": op["id"], "booking_id": op["booking_id"],
+                "text": text, "operation_id": op["id"], "booking_id": op["booking_id"],
                 "opened_at": opened_at,
             }, event["id"])
             await events.add_event(conn, events.ENTRY_OPENED, op["booking_id"], data["entity_version"], {
@@ -139,7 +141,8 @@ def handler(client: httpx.AsyncClient, stop: asyncio.Event):
         if op is None:
             log("worker.unknown_operation", event_id=event["id"], operation_id=op_id)
             return
-        log("worker.started", event_id=event["id"], operation_id=op_id, booking_id=op["booking_id"])
+        log("worker.started", event_id=event["id"], operation_id=op_id, booking_id=op["booking_id"],
+            schema_version=events.schema_version(event["data"]), spot_type=events.spot_type(event["data"]))
         result = await _open_barrier(client, op, event["data"], stop)
         fault("after_external_before_commit")  # the barrier is open, the result is not committed yet
         outcome = await _commit(event, op, result)

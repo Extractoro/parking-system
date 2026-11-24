@@ -26,6 +26,11 @@ SOURCE = "parking-web"
 DOMAIN_TOPIC = "domain-events"
 CONTENT_TYPE = "application/cloudevents+json"
 
+# Schema of `data` (lab 6). 1 = up to web-lr5 (no field schema_version); 2 = + schema_version, spot_type in
+# booking.created and entry.requested. Only fields are added, so a handler of schema 1 reads schema 2 and a
+# handler of schema 2 reads schema 1 with spot_type = 'regular' (entry_spot_type below).
+SCHEMA_VERSION = 2
+
 BOOKING_CREATED = "booking.created"
 ENTRY_REQUESTED = "entry.requested"
 ENTRY_OPENED = "entry.opened"
@@ -33,6 +38,16 @@ ENTRY_OPENED = "entry.opened"
 NOTIFICATIONS_TOPIC = "notifications"
 NOTIFICATION_CREATED = "notification.created"
 SESSION_REVOKED = "session.revoked"
+
+
+def schema_version(data: dict[str, Any]) -> int:
+    return int(data.get("schema_version", 1))
+
+
+def spot_type(data: dict[str, Any]) -> str:
+    """spot_type of booking.created / entry.requested of any schema: an event of schema 1 (published by
+    version N, still in the topic or written to the outbox before the update) was always a regular spot."""
+    return data.get("spot_type") or "regular"
 
 
 def utc_ms(moment: datetime) -> str:

@@ -10,6 +10,7 @@ Your work goes into new modules that you include below. Where each lab plugs in:
                     processes: app/publisher.py, app/worker.py, app/relay.py
   O5.1-O5.3         POST /v1/ws-tickets (tickets.py), the feed GET /v1/me/notifications[/head]
                     (notifications.py); the gateway itself is app/gateway.py
+  O6.1              spot_type and EV spots behind the flag ev-booking (bookings.py, catalog.py, flags.py)
   TODO (O6.3)       SIGTERM: lifecycle.start_draining(), finish started requests
 The contract of all routes is your openapi.yaml (start from openapi.example.yaml).
 """
@@ -27,6 +28,7 @@ from . import (
     catalog,
     config,
     db,
+    flags,
     metrics,
     middleware,
     notifications,
@@ -47,6 +49,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     yield
 
     await cache.close()
+    await flags.close()
     await db.close_pool()
 
     log("app.stopped")

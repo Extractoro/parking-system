@@ -64,6 +64,10 @@ WS_SEND_TIMEOUT_S = _float("WS_SEND_TIMEOUT_S", 5.0)
 ENDING_CHECK_S = _float("ENDING_CHECK_S", 60.0)
 ENDING_WINDOW_MIN = _int("ENDING_WINDOW_MIN", 15)
 
+# lab 6: feature flags (flagd, OFREP)
+FLAGS_CACHE_S = _float("FLAGS_CACHE_S", 5.0)
+FLAGS_TIMEOUT_S = _float("FLAGS_TIMEOUT_S", 1.0)
+
 PROBLEM_BASE = os.environ.get("PROBLEM_BASE", "https://example.edu/problems/")
 
 FAULTS = os.environ.get("FAULTS", "off") == "on"

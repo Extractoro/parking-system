@@ -13,14 +13,14 @@ import asyncio
 import re
 import uuid
 from datetime import UTC, datetime, timedelta
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Header, Query, Request
 from fastapi.responses import JSONResponse
 from psycopg import AsyncConnection
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
 
-from . import config, cursor, db, events, idempotency, notifications, rules
+from . import config, cursor, db, events, flags, idempotency, notifications, rules
 from .idempotency import Outcome
 from .problems import MEDIA_TYPE, Problem
 from .timefmt import local_iso, local_short
@@ -43,6 +43,9 @@ class BookingCreate(BaseModel):
     from_hour: AwareDatetime
     hours: int = Field(ge=1, le=MAX_HOURS, strict=True)
     plate: str = Field(min_length=2, max_length=12)
+    # lab 6: optional; a client of version N does not send it and books a regular spot.
+    # "ev" (a spot with a charger) only while the flag ev-booking is on, otherwise 422.
+    spot_type: Literal["regular", "ev"] = "regular"
 
     @field_validator("from_hour")
     @classmethod
@@ -78,13 +81,14 @@ class BookingPatch(BaseModel):
 _BOOKING_SELECT = """
     SELECT b.id, b.user_id, b.level_id, l.garage_id, g.tz, b.plate, b.from_hour, b.hours,
            b.tariff_minor_per_hour, b.price_minor, b.currency, b.status, b.version, b.created_at, b.expires_at,
-           e.event_time AS entered_at
+           COALESCE(b.spot_type, 'regular') AS spot_type, e.event_time AS entered_at
     FROM booking b JOIN level l ON l.id = b.level_id JOIN garage g ON g.id = l.garage_id
     LEFT JOIN entry e ON e.booking_id = b.id AND e.direction = 'in'
 """
 # entered (decision B3): an accepted entry of DPC by this booking, read from its table `entry`, never
 # written by Web. entry has at most one 'in' row per booking (unique index), so the LEFT JOIN does not
 # multiply rows and the list order and cursor stay the same.
+# spot_type (lab 6): a row inserted by version N before the backfill has NULL; it was a regular spot.
 
 
 def _status(row: dict[str, Any]) -> str:
@@ -101,6 +105,7 @@ def _to_json(row: dict[str, Any]) -> dict[str, Any]:
         "from_hour": local_iso(row["from_hour"], tz),
         "to_hour": local_iso(row["expires_at"], tz),
         "hours": row["hours"],
+        "spot_type": row["spot_type"],
         "tariff_minor_per_hour": row["tariff_minor_per_hour"],
         "price_minor": row["price_minor"],
         "currency": row["currency"],
@@ -124,18 +129,28 @@ def _not_found() -> Problem:
     return Problem(404, "booking-not-found", "Booking not found", "No booking with this id for this user")
 
 
-def _no_free_spots(hour: datetime, tz: str) -> Problem:
+def _no_free_spots(hour: datetime, tz: str, spot_type: str = "regular") -> Problem:
     at = local_iso(hour, tz)
-    return Problem(409, "no-free-spots", "No free spots", f"No free spots at {at}", hour=at)
+    what = "No free EV spots" if spot_type == "ev" else "No free spots"
+    return Problem(409, "no-free-spots", "No free spots", f"{what} at {at}", hour=at, spot_type=spot_type)
 
 
-async def _reserve_hours(conn: AsyncConnection, level_id: str, start: datetime, end: datetime, hours: int, tz: str) -> None:
-    """Take one spot in every hour of [start, end) or raise 409; the caller's transaction rolls back."""
-    # rows of hours nobody booked yet: free = spots of the level
+# lab 6: the pool of each spot type - the table of free spots per hour and the capacity column of level.
+# Regular spots keep level_hour / level.spots unchanged; EV spots have their own level_hour_ev / level.ev_spots.
+# Fixed strings, never user input, so they may go into the SQL text.
+POOLS = {"regular": ("level_hour", "spots"), "ev": ("level_hour_ev", "ev_spots")}
+
+
+async def _reserve_hours(conn: AsyncConnection, level_id: str, start: datetime, end: datetime, hours: int, tz: str,
+                         spot_type: str = "regular") -> None:
+    """Take one spot of `spot_type` in every hour of [start, end) or raise 409; the caller's transaction
+    rolls back. The same algorithm for both pools, each in its own table."""
+    table, capacity = POOLS[spot_type]
+    # rows of hours nobody booked yet: free = spots (ev_spots) of the level
     await conn.execute(
-        """
-        INSERT INTO level_hour (level_id, hour, free)
-        SELECT l.id, h, l.spots
+        f"""
+        INSERT INTO {table} (level_id, hour, free)
+        SELECT l.id, h, l.{capacity}
         FROM level l, generate_series(%(start)s::timestamptz, %(end)s::timestamptz - interval '1 hour', interval '1 hour') h
         WHERE l.id = %(level)s
         ON CONFLICT (level_id, hour) DO NOTHING
@@ -144,15 +159,15 @@ async def _reserve_hours(conn: AsyncConnection, level_id: str, start: datetime, 
     )
 
     # the mode without protection touches only the test level of the experiment (migration 902)
-    if config.INVARIANT_MODE == "unprotected" and level_id == config.UNPROTECTED_LEVEL:
+    if config.INVARIANT_MODE == "unprotected" and level_id == config.UNPROTECTED_LEVEL and spot_type == "regular":
         await _reserve_unprotected(conn, level_id, start, end, tz)
         return
 
     # Lock the rows in ONE fixed order (by hour): two overlapping multi-hour bookings never wait
     # for each other crosswise, so there is no deadlock. Other bookings of these hours wait here.
     cur = await conn.execute(
-        """
-        SELECT hour, free FROM level_hour
+        f"""
+        SELECT hour, free FROM {table}
         WHERE level_id = %s AND hour >= %s AND hour < %s
         ORDER BY hour
         FOR UPDATE
@@ -162,10 +177,10 @@ async def _reserve_hours(conn: AsyncConnection, level_id: str, start: datetime, 
     rows = await cur.fetchall()
     full = next((r["hour"] for r in rows if r["free"] == 0), None)
     if full is not None:
-        raise _no_free_spots(full, tz)
+        raise _no_free_spots(full, tz, spot_type)
 
     cur = await conn.execute(
-        "UPDATE level_hour SET free = free - 1 WHERE level_id = %s AND hour >= %s AND hour < %s AND free > 0",
+        f"UPDATE {table} SET free = free - 1 WHERE level_id = %s AND hour >= %s AND hour < %s AND free > 0",
         (level_id, start, end),
     )
     if cur.rowcount != hours:  # all hours or none (invariant 2): never commit a partial change
@@ -210,15 +225,22 @@ async def create_booking(
     # the hash is of the body AS SENT (canonical JSON), not of the parsed model
     req_hash = idempotency.request_hash("POST", "/v1/bookings", await request.json())
 
+    # the flag is read before the key's transaction (no network wait while holding rows); a replay of a
+    # stored key returns the stored answer whatever the flag is now
+    ev_allowed = body.spot_type != "ev" or await flags.enabled(flags.EV_BOOKING)
+
     async def book(conn: AsyncConnection) -> Outcome:
-        return await _create(conn, body, user.id)
+        return await _create(conn, body, user.id, ev_allowed)
 
     outcome = await idempotency.execute(user.id, "create-booking", key, req_hash, request.url.path, book)
     return _outcome_response(outcome)
 
 
-async def _create(conn: AsyncConnection, body: BookingCreate, user_id: str) -> Outcome:
+async def _create(conn: AsyncConnection, body: BookingCreate, user_id: str, ev_allowed: bool = False) -> Outcome:
     """The operation itself; runs inside the transaction of the idempotency key."""
+    if body.spot_type == "ev" and not ev_allowed:
+        raise Problem(422, "invalid-request", "Invalid request data", errors=[
+            {"field": "body.spot_type", "message": "EV spots cannot be booked yet (the feature is turned off)"}])
     start = body.from_hour.astimezone(UTC)
     end = start + timedelta(hours=body.hours)
     booking_id = str(uuid.uuid4())
@@ -244,29 +266,32 @@ async def _create(conn: AsyncConnection, body: BookingCreate, user_id: str) -> O
     if level["closed"]:
         raise Problem(409, "level-closed", "Level is closed", "The level takes no new bookings")
 
-    await _reserve_hours(conn, body.level_id, start, end, body.hours, level["tz"])
+    await _reserve_hours(conn, body.level_id, start, end, body.hours, level["tz"], body.spot_type)
 
     tariff = level["minor_per_hour"]  # the tariff at booking time is kept in the booking
     await conn.execute(
         """
         INSERT INTO booking (id, user_id, level_id, plate, from_hour, hours, tariff_minor_per_hour,
-                             price_minor, currency, status, expires_at)
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'confirmed', %s)
+                             price_minor, currency, status, expires_at, spot_type)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'confirmed', %s, %s)
         """,
         (booking_id, user_id, body.level_id, body.plate, start, body.hours, tariff,
-         tariff * body.hours, level["currency"], end),
+         tariff * body.hours, level["currency"], end, body.spot_type),
     )
     # the event in the same transaction (transactional outbox); the publisher sends it to domain-events
+    # schema 2 (lab 6): + schema_version, spot_type; a handler of schema 1 ignores both
     await events.add_event(conn, events.BOOKING_CREATED, booking_id, 1, {
+        "schema_version": events.SCHEMA_VERSION,
         "user_id": user_id,
         "level_id": body.level_id,
         "from_hour": events.utc_ms(start),
         "hours": body.hours,
+        "spot_type": body.spot_type,
     })
     # lab 5: «Місце підтверджено» in the same transaction (source event = the booking, so a replay of the
     # idempotency key, which does not run this function again, gives no second notification either)
     await notifications.add_notification(conn, user_id, notifications.BOOKING_CONFIRMED, {
-        "text": f"Spot confirmed: {level['garage_name']}, {level['level_name']}, {local_short(start, level['tz'])}, "
+        "text": f"{'EV spot' if body.spot_type == 'ev' else 'Spot'} confirmed: {level['garage_name']}, {level['level_name']}, {local_short(start, level['tz'])}, "
                 f"{body.hours} h, {body.plate}",
         "booking_id": booking_id,
     }, booking_id)
@@ -382,7 +407,8 @@ async def cancel_booking(booking_id: str, user: CurrentUser) -> JSONResponse:
     async with db.connection() as conn, conn.transaction():
         cur = await conn.execute(
             """
-            SELECT level_id, from_hour, expires_at, status, from_hour > now() AS not_started
+            SELECT level_id, from_hour, expires_at, status, from_hour > now() AS not_started,
+                   COALESCE(spot_type, 'regular') AS spot_type
             FROM booking WHERE id = %s AND user_id = %s
             FOR UPDATE
             """,
@@ -396,12 +422,13 @@ async def cancel_booking(booking_id: str, user: CurrentUser) -> JSONResponse:
                 raise Problem(409, "booking-started", "Booking has already started",
                               "Only a booking whose interval has not started yet can be cancelled")
             hours = (b["level_id"], b["from_hour"], b["expires_at"])
+            table = POOLS[b["spot_type"]][0]  # the hours go back to the pool they were taken from
             await conn.execute(
-                "SELECT hour FROM level_hour WHERE level_id = %s AND hour >= %s AND hour < %s ORDER BY hour FOR UPDATE",
+                f"SELECT hour FROM {table} WHERE level_id = %s AND hour >= %s AND hour < %s ORDER BY hour FOR UPDATE",
                 hours,
             )
             await conn.execute(
-                "UPDATE level_hour SET free = free + 1 WHERE level_id = %s AND hour >= %s AND hour < %s", hours
+                f"UPDATE {table} SET free = free + 1 WHERE level_id = %s AND hour >= %s AND hour < %s", hours
             )
             await conn.execute("UPDATE booking SET status = 'cancelled', version = version + 1 WHERE id = %s",
                                (booking_id,))
