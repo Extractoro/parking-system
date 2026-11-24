@@ -10,8 +10,8 @@ Your work goes into new modules that you include below. Where each lab plugs in:
                     processes: app/publisher.py, app/worker.py, app/relay.py
   O5.1-O5.3         POST /v1/ws-tickets (tickets.py), the feed GET /v1/me/notifications[/head]
                     (notifications.py); the gateway itself is app/gateway.py
-  O6.1              spot_type and EV spots behind the flag ev-booking (bookings.py, catalog.py, flags.py)
-  TODO (O6.3)       SIGTERM: lifecycle.start_draining(), finish started requests
+  O6.1, O6.3        spot_type and EV spots behind the flag ev-booking (bookings.py, catalog.py, flags.py);
+                    SIGTERM: app/shutdown.py, installed below, drains the process (see its docstring)
 The contract of all routes is your openapi.yaml (start from openapi.example.yaml).
 """
 
@@ -35,6 +35,7 @@ from . import (
     operations,
     problems,
     service,
+    shutdown,
     telemetry,
     tickets,
 )
@@ -44,6 +45,7 @@ from .jsonlog import log
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     await db.open_pool()
+    shutdown.install(delay_s=config.DRAIN_DELAY_S)
 
     log("app.started")
     yield
@@ -51,6 +53,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     await cache.close()
     await flags.close()
     await db.close_pool()
+    shutdown.report_stopped()
 
     log("app.stopped")
 

@@ -65,8 +65,11 @@ async def outbox_loop(stop: asyncio.Event) -> None:
                 await asyncio.wait_for(stop.wait(), timeout=config.OUTBOX_IDLE_S)
             except TimeoutError:
                 pass
+    # lab 6 (O6.3): SIGTERM is looked at only between batches, so the batch in hand is sent, marked
+    # published and committed (or, if the broker fails, rolled back and sent again after the restart)
     if producer is not None:
         await producer.stop()
+    log("outbox.stopped")
 
 
 async def cleanup_loop(stop: asyncio.Event) -> None:

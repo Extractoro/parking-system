@@ -324,6 +324,9 @@ services:
       - "--port"
       - "8000"
       - "--no-access-log"
+      # lab 6 (O6.3): started requests finish within 25 s of SIGTERM (stop_grace_period 30 s)
+      - "--timeout-graceful-shutdown"
+      - "25"
     environment:
       <<: *server-env
       INSTANCE: gateway-a
@@ -341,6 +344,9 @@ services:
       - "--port"
       - "8000"
       - "--no-access-log"
+      # lab 6 (O6.3): started requests finish within 25 s of SIGTERM (stop_grace_period 30 s)
+      - "--timeout-graceful-shutdown"
+      - "25"
     environment:
       <<: *server-env
       INSTANCE: gateway-b

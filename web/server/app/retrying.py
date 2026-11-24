@@ -44,13 +44,23 @@ def decode(record: ConsumerRecord) -> dict | None:
 
 
 async def consume_until_stopped(topic: str, group: str, handle, stop: asyncio.Event) -> None:
-    """broker.consume until SIGTERM. The offset is committed only after `handle` returned; a cancel or
-    Stopping inside `handle` leaves it uncommitted."""
-    task = asyncio.create_task(broker.consume(topic, group, handle))
-    waiter = asyncio.create_task(stop.wait())
-    done, _ = await asyncio.wait({task, waiter}, return_when=asyncio.FIRST_COMPLETED)
-    task.cancel()
-    waiter.cancel()
-    results = await asyncio.gather(task, return_exceptions=True)
-    if task in done and isinstance(results[0], Exception) and not isinstance(results[0], Stopping):
-        raise results[0]  # a crash of the handler: the process exits, Docker restarts it
+    """broker.consume until SIGTERM (lab 6, O6.3): the message in hand is finished - its result committed
+    to the database by `handle`, then its offset - and only then the process exits. A message whose handler
+    is still waiting to retry (the simulator or DPC is down) ends with Stopping: nothing of it is committed,
+    the offset stays, and after the restart it is read again. A crash of the handler is raised: the process
+    exits, Docker restarts it."""
+    started = asyncio.get_running_loop().time()
+
+    async def report_stop() -> None:
+        await stop.wait()
+        log("consumer.draining", topic=topic, group=group)
+
+    reporter = asyncio.create_task(report_stop())
+    try:
+        await broker.consume(topic, group, handle, stop)
+    except Stopping:
+        log("consumer.stopped", topic=topic, group=group, reason="retry wait interrupted, offset not committed")
+        raise
+    finally:
+        reporter.cancel()
+    log("consumer.stopped", topic=topic, group=group, seconds=round(asyncio.get_running_loop().time() - started, 1))

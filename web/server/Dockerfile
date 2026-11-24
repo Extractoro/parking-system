@@ -17,4 +17,5 @@ COPY app ./app
 RUN mkdir -p /faults
 
 EXPOSE 8000
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
+# lab 6 (O6.3): app/shutdown.py drains on SIGTERM; uvicorn finishes started requests within 25 s
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log", "--timeout-graceful-shutdown", "25"]

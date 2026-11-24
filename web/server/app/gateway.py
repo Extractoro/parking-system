@@ -16,11 +16,17 @@ its user that it holds itself (memory: user -> connections, session -> connectio
 session.revoked (logout) is not forwarded: the connections of that session are closed with 1008.
 
 O5.3 The gateway sends the same `position` as the feed; recovery (history, head) is the client's.
+
+O6.3 SIGTERM (app/shutdown.py): a new handshake gets HTTP 503 (nginx tries the other gateway), `drain`
+closes the open connections with 1012 (service restart) in portions of WS_CLOSE_SHARE every
+WS_CLOSE_EVERY_S, then uvicorn closes the listener. A client reconnects through nginx to the other gateway
+and reads what it missed from the feed (O5.3).
 """
 
 import asyncio
 import contextlib
 import json
+import math
 import time
 from collections import defaultdict
 from collections.abc import AsyncIterator
@@ -31,11 +37,12 @@ from datetime import UTC, datetime
 from aiokafka.structs import ConsumerRecord
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 
-from . import broker, config, db, events, metrics, middleware, problems, service, telemetry
+from . import broker, config, db, events, lifecycle, metrics, middleware, problems, service, shutdown, telemetry
 from .jsonlog import log
 from .users import token_hash
 
 POLICY_VIOLATION = 1008
+SERVICE_RESTART = 1012
 REVOKED_KEEP_S = 600  # a session.revoked that came before its connection registered still closes it
 
 
@@ -68,6 +75,23 @@ def _forget(conn: Conn) -> None:
 async def _close(conn: Conn, reason: str) -> None:
     with contextlib.suppress(Exception):  # already closed by the client
         await conn.socket.close(code=POLICY_VIOLATION, reason=reason)
+
+
+async def drain() -> None:
+    """O6.3: close every open connection with 1012 in portions (app/shutdown.py, after SIGTERM).
+    New handshakes are refused with 503 meanwhile, so the set only shrinks."""
+    conns = [c for cs in by_user.values() for c in cs]
+    total = len(conns)
+    portion = max(1, math.ceil(total * config.WS_CLOSE_SHARE))
+    log("ws.draining", connections=total, portion=portion, every_s=config.WS_CLOSE_EVERY_S)
+    for start in range(0, total, portion):
+        batch = conns[start:start + portion]
+        for c in batch:
+            with contextlib.suppress(Exception):
+                await c.socket.close(code=SERVICE_RESTART, reason="service restart")
+        log("ws.closed_portion", closed=len(batch), left=total - start - len(batch))
+        if start + portion < total:
+            await asyncio.sleep(config.WS_CLOSE_EVERY_S)
 
 
 async def _send(conn: Conn, frame: dict) -> None:
@@ -127,6 +151,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     await db.open_pool(size=4)
     # GROUP_ID is gateway-a / gateway-b in compose.yaml: every gateway reads every message (O5.2)
     reader = asyncio.create_task(_read_forever(events.NOTIFICATIONS_TOPIC, config.GROUP_ID))
+    shutdown.install(drain=drain)
     log("gateway.started")
 
     yield
@@ -135,6 +160,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     with contextlib.suppress(asyncio.CancelledError, Exception):
         await reader
     await db.close_pool()
+    shutdown.report_stopped()
     log("gateway.stopped")
 
 
@@ -167,6 +193,10 @@ async def _refuse(socket: WebSocket, reason: str) -> None:
 
 @app.websocket("/v1/ws")
 async def notifications(socket: WebSocket) -> None:
+    if lifecycle.is_draining():  # a handshake after SIGTERM: 503, nginx passes it to the other gateway
+        log("ws.refused", reason="shutting-down")
+        problem = problems.Problem(503, "shutting-down", "Gateway is shutting down", headers={"Retry-After": "1"})
+        return await socket.send_denial_response(problem.response(socket.url.path))
     if socket.headers.get("origin") != config.CLIENT_ORIGIN:
         return await _refuse(socket, "origin")
     ticket = socket.query_params.get("ticket", "")

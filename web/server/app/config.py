@@ -64,11 +64,16 @@ WS_SEND_TIMEOUT_S = _float("WS_SEND_TIMEOUT_S", 5.0)
 ENDING_CHECK_S = _float("ENDING_CHECK_S", 60.0)
 ENDING_WINDOW_MIN = _int("ENDING_WINDOW_MIN", 15)
 
-# lab 6: feature flags (flagd, OFREP)
+# lab 6: feature flags (flagd, OFREP) and the graceful shutdown of app-a/app-b and the gateways (app/serve.py)
 FLAGS_CACHE_S = _float("FLAGS_CACHE_S", 5.0)
 FLAGS_TIMEOUT_S = _float("FLAGS_TIMEOUT_S", 1.0)
+DRAIN_DELAY_S = _float("DRAIN_DELAY_S", 1.0)  # /ready 503 and new requests 503 before the listener closes
+GRACEFUL_TIMEOUT_S = _float("GRACEFUL_TIMEOUT_S", 25.0)  # started requests; stop_grace_period is 30 s
+WS_CLOSE_SHARE = _float("WS_CLOSE_SHARE", 0.2)  # the gateway closes 20 % of its connections ...
+WS_CLOSE_EVERY_S = _float("WS_CLOSE_EVERY_S", 2.0)  # ... every 2 s with 1012
+DEBUG_DELAY_MAX_MS = _int("DEBUG_DELAY_MAX_MS", 20000)  # ?debug_delay_ms= (only with FAULTS=on)
 
-PROBLEM_BASE = os.environ.get("PROBLEM_BASE", "https://example.edu/problems/")
+PROBLEM_BASE =os.environ.get("PROBLEM_BASE", "https://example.edu/problems/")
 
 FAULTS = os.environ.get("FAULTS", "off") == "on"
 FAULT_DIR = os.environ.get("FAULT_DIR", "/faults")
