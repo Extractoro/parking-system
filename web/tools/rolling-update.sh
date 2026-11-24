@@ -1,10 +1,16 @@
 #!/bin/sh
-# Rolling update template for lab 6 (O6.4): rebuild, then replace instances ONE BY ONE; the next
-# one is replaced only when the new one answers GET /ready. Run from the project root:
+# Rolling update of the Web part (lab 6, O6.4): build the image once, then replace the instances ONE BY
+# ONE; the next one is replaced only when the new one answers GET /ready. Run from the project root:
 #
-#   tools/rolling-update.sh                          # app-a, then app-b
-#   tools/rolling-update.sh app-a app-b worker gateway-a gateway-b
-#   APP_TAG=v2 tools/rolling-update.sh               # roll out the image tagged v2
+#   web/tools/rolling-update.sh                      # app-a, app-b, gateway-a, gateway-b, worker, publisher, relay
+#   web/tools/rolling-update.sh app-a app-b          # only these
+#   APP_TAG=lr5 BUILD=0 web/tools/rolling-update.sh  # roll out (back) the image project-web:lr5, no build
+#
+# One image serves every Web service (project-web:${APP_TAG:-dev}), so it is built once (`build app-a`;
+# building several services in parallel fails with "image ... already exists"). Stopping an instance is
+# `up --force-recreate`: the old container gets SIGTERM and drains (O6.3, app/shutdown.py), the new one starts.
+# nginx resolves the upstream names when it loads its configuration, so it is reloaded after every app-* /
+# gateway-* replacement (the new container may have a new address).
 #
 # Meanwhile run the load in another terminal and count failed requests (the guide: <= 0.5 %).
 # Readiness is asked from inside the Compose network by a throw-away curl container, so the
@@ -14,7 +20,8 @@
 set -eu
 
 COMPOSE="docker compose"
-SERVICES="${*:-app-a app-b}"
+SERVICES="${*:-app-a app-b gateway-a gateway-b worker publisher relay}"
+BUILD="${BUILD:-1}"
 PORT="${READY_PORT:-8000}"
 CURL_IMAGE="curlimages/curl:8.10.1"
 
@@ -29,7 +36,7 @@ wait_ready() {
   i=0
   while [ "$i" -lt 60 ]; do
     if docker run --rm --network "$net" "$CURL_IMAGE" -fsS -m 2 "http://$svc:$PORT/ready" >/dev/null 2>&1; then
-      echo "  $svc is ready"
+      echo "  $(date +%T) $svc is ready"
       return 0
     fi
     i=$((i + 1))
@@ -39,10 +46,12 @@ wait_ready() {
   exit 1
 }
 
-echo "building: $SERVICES"
-$COMPOSE build $SERVICES
+if [ "$BUILD" = 1 ]; then
+  echo "$(date +%T) building project-web:${APP_TAG:-dev}"
+  $COMPOSE build app-a
+fi
 for svc in $SERVICES; do
-  echo "replacing $svc"
+  echo "$(date +%T) replacing $svc with project-web:${APP_TAG:-dev}"
   $COMPOSE up -d --no-deps --force-recreate "$svc"
   case "$svc" in
     app-*|gateway-*)
@@ -51,6 +60,9 @@ for svc in $SERVICES; do
       $COMPOSE exec -T nginx nginx -s reload
       sleep 3
       ;;
+    *)
+      sleep 2  # publisher, worker, relay have no /ready; they start reading at once
+      ;;
   esac
 done
-echo "done: $SERVICES replaced"
+echo "$(date +%T) done: $SERVICES replaced"
