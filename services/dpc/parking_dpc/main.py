@@ -26,13 +26,15 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import compute, config, db, entries, middleware, panel, problems, reports, service, tariff
-from .jsonlog import log
+from parking_common import db, problems
+from parking_common.jsonlog import log
+
+from . import compute, config, entries, middleware, panel, reports, service, tariff
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-    await db.open_pool()
+    await db.open_pool(statement_timeout_ms=config.STATEMENT_TIMEOUT_MS)
     # O1.2, O1.3: the bounded queue and exactly WORKERS workers; D1.4: SIGTERM drains the queue first
     await entries.start()
     compute.start()  # lab 2: gauges; jobs start on POST /v1/compute
@@ -58,7 +60,7 @@ app.add_middleware(
 )
 # O1.2: outermost layer, a full queue is refused before routing (entries.Admission)
 app.add_middleware(entries.Admission)
-problems.install(app)
+problems.install(app, invalid_status=400, invalid_title="Invalid request", malformed_json=False)
 app.include_router(service.router)
 app.include_router(entries.router)
 app.include_router(entries.internal_router)  # the effect receiver of lab 3; nginx does not publish the api

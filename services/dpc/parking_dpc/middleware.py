@@ -1,54 +1,21 @@
-"""Request id, one JSON log line per request and the request metrics.
+"""DPC hooks of the common request middleware (parking_common.middleware): the request metrics.
 
 /health and /metrics are not counted in the latencies: under load they would hide the
 latency of the real requests (they are still logged).
 """
 
-import re
-import time
-import uuid
+from fastapi import FastAPI, Request
 
-from fastapi import FastAPI, Request, Response
-from starlette.middleware.base import RequestResponseEndpoint
+from parking_common import middleware as common
 
-from . import config, metrics, problems
-from .jsonlog import log
+from . import metrics
 
-_SANE_ID = re.compile(r"^[A-Za-z0-9._:-]{1,128}$")
 _SERVICE = {"/health", "/metrics", "/metrics/prom"}
 
 
-async def observe(request: Request, call_next: RequestResponseEndpoint) -> Response:
-    incoming = request.headers.get("x-request-id", "")
-    request_id = incoming if _SANE_ID.match(incoming) else str(uuid.uuid4())
-    request.state.request_id = request_id
-
-    started = time.perf_counter()
-    status = 500
-    metrics.request_started()
-    try:
-        try:
-            response = await call_next(request)
-        except Exception as exc:  # noqa: BLE001 - the answer is built here, so it gets the headers below
-            response = problems.crash(request, exc)
-        status = response.status_code
-    finally:
-        elapsed_ms = (time.perf_counter() - started) * 1000
-        route = getattr(request.scope.get("route"), "path", "unmatched")
-        metrics.request_finished(status, elapsed_ms, count_latency=route not in _SERVICE)
-        log(
-            "http.request",
-            request_id=request_id,
-            method=request.method,
-            route=route,
-            status=status,
-            duration_ms=round(elapsed_ms, 1),
-        )
-
-    response.headers["X-Request-ID"] = request_id
-    response.headers["X-Instance"] = config.INSTANCE
-    return response
+def _on_finish(request: Request, route: str, status: int, elapsed_ms: float) -> None:
+    metrics.request_finished(status, elapsed_ms, count_latency=route not in _SERVICE)
 
 
 def install(app: FastAPI) -> None:
-    app.middleware("http")(observe)
+    common.install(app, on_start=metrics.request_started, on_finish=_on_finish)

@@ -18,6 +18,7 @@ import sys
 
 import psycopg
 from aiokafka.errors import KafkaError
+
 from parking_common import db
 from parking_common.faults import fault
 from parking_common.jsonlog import log

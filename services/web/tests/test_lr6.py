@@ -12,10 +12,9 @@ import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 
+import compat_replay
 import pytest
 from psycopg.types.json import Jsonb
-
-import compat_replay
 from web_support import BASE, auth, headers, make_user
 
 FIXTURES = Path(__file__).parent / "fixtures"

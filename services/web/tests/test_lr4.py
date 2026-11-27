@@ -17,7 +17,6 @@ from datetime import UTC, datetime, timedelta
 
 import httpx
 import pytest
-
 from web_support import auth, headers, make_user
 
 SIM = os.environ.get("SIM", "http://localhost:8090")

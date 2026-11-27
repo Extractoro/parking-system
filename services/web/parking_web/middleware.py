@@ -6,6 +6,7 @@ The log line, X-Request-ID and X-Instance come from the common middleware; Web a
 import asyncio
 
 from fastapi import FastAPI, Request, Response
+
 from parking_common import lifecycle, problems
 from parking_common import middleware as common
 

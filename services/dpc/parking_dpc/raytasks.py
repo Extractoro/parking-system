@@ -18,9 +18,10 @@ import time
 import httpx
 import ray
 
+from parking_common.faults import fault
+from parking_common.jsonlog import log
+
 from . import config
-from .faults import fault
-from .jsonlog import log
 
 RECEIVER_ATTEMPTS = 20  # a short outage of the api (restart) is waited for inside one attempt of the task
 _client: httpx.Client | None = None  # one keep-alive client per Ray worker process

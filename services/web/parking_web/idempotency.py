@@ -22,11 +22,12 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any
 
+from psycopg import AsyncConnection
+from psycopg.types.json import Jsonb
+
 from parking_common import db
 from parking_common.faults import fault
 from parking_common.problems import Problem
-from psycopg import AsyncConnection
-from psycopg.types.json import Jsonb
 
 from . import config
 

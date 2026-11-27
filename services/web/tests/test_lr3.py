@@ -10,8 +10,8 @@ from pathlib import Path
 
 import httpx
 import pytest
-from web_support import APP_A, APP_B, BASE, TEST_PASSWORD, auth, headers, login, make_user
 from test_lr1 import book, iso, local_offset
+from web_support import APP_A, APP_B, BASE, TEST_PASSWORD, auth, headers, login, make_user
 
 ROOT = Path(__file__).resolve().parents[3]
 CLIENT_ORIGIN = os.environ.get("WEB_CLIENT_ORIGIN", "http://localhost:5173")

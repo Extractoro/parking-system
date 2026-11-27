@@ -37,9 +37,11 @@ from fastapi import APIRouter, Depends, Query, Response
 from psycopg import AsyncConnection
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from . import auth, config, db, metrics, raytasks
-from .jsonlog import log
-from .problems import Problem
+from parking_common import db
+from parking_common.jsonlog import log
+from parking_common.problems import Problem
+
+from . import auth, config, metrics, raytasks
 
 FINAL = ("done", "rejected", "failed")
 # ISO 8601 UTC with Z and milliseconds (guide DPC 1.5), fixed in contracts/dpc.openapi.yaml

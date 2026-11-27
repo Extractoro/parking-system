@@ -12,9 +12,11 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, Query
 
-from . import auth, config, db
+from parking_common import db
+from parking_common.problems import Problem
+
+from . import auth, config
 from .panel_batch import compute_file, iso
-from .problems import Problem
 
 router = APIRouter(prefix="/v1/panel", dependencies=[Depends(auth.require_token)])
 

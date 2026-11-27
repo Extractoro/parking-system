@@ -6,6 +6,7 @@ The counters and the format are parking_common.metrics.RouteHistogram.
 
 from fastapi import APIRouter
 from fastapi.responses import PlainTextResponse
+
 from parking_common.metrics import RouteHistogram
 
 _requests = RouteHistogram()

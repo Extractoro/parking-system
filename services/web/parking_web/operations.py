@@ -23,9 +23,10 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Header, Request
 from fastapi.responses import JSONResponse
+from psycopg import AsyncConnection
+
 from parking_common import db
 from parking_common.problems import MEDIA_TYPE, Problem
-from psycopg import AsyncConnection
 
 from . import events, idempotency, rules
 from .idempotency import Outcome

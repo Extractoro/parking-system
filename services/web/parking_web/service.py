@@ -2,6 +2,7 @@
 
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
+
 from parking_common import db, lifecycle
 from parking_common import service as common
 

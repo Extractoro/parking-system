@@ -22,9 +22,10 @@ from typing import Any, Literal
 from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from parking_common.jsonlog import log
+from parking_common.problems import Problem
+
 from . import auth, config, integrate, metrics
-from .jsonlog import log
-from .problems import Problem
 
 N_MAX = 1_000_000_000
 

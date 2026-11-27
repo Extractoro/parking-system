@@ -10,8 +10,8 @@ from pathlib import Path
 
 import httpx
 import pytest
-from web_support import APP_A, APP_B, BASE, auth
 from test_lr1 import hours_of, iso, local_offset
+from web_support import APP_A, APP_B, BASE, auth
 
 ROOT = Path(__file__).resolve().parents[3]
 

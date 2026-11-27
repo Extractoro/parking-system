@@ -12,6 +12,7 @@ failure is logged once per cache period (decision M44).
 import time
 
 import httpx
+
 from parking_common.jsonlog import log
 
 from . import config

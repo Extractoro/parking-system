@@ -21,9 +21,10 @@ import httpx
 from fastapi import APIRouter, Body, Depends, Response
 from pydantic import BaseModel, ConfigDict
 
+from parking_common.jsonlog import log
+from parking_common.problems import Problem
+
 from . import auth, config, reference
-from .jsonlog import log
-from .problems import Problem
 
 router = APIRouter(prefix="/v1/reports", dependencies=[Depends(auth.require_token)])
 

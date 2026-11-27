@@ -28,10 +28,11 @@ from typing import Any
 
 import httpx
 import psycopg
+from psycopg.types.json import Jsonb
+
 from parking_common import db
 from parking_common.faults import fault
 from parking_common.jsonlog import log
-from psycopg.types.json import Jsonb
 
 from . import background, config, events, notifications
 from .retrying import Stopping, consume_until_stopped, decode, pause_s, sleep_or_stop

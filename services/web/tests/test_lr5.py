@@ -15,10 +15,9 @@ from datetime import UTC, datetime, timedelta
 
 import httpx
 import pytest
+from web_support import BASE, auth, headers, login, make_user
 from websockets.exceptions import ConnectionClosed, InvalidStatus
 from websockets.sync.client import connect
-
-from web_support import BASE, auth, headers, login, make_user
 
 WS = BASE.replace("http", "ws", 1)
 GATEWAY_A = os.environ.get("GATEWAY_A", "ws://localhost:8091")

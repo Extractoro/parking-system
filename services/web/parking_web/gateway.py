@@ -36,6 +36,7 @@ from datetime import UTC, datetime
 
 from aiokafka.structs import ConsumerRecord
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+
 from parking_common import db, lifecycle, problems
 from parking_common.jsonlog import log
 

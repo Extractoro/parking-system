@@ -25,3 +25,6 @@ addopts = "--import-mode=importlib"
 [tool.ruff]
 line-length = 120
 target-version = "py314"
+
+[tool.ruff.lint.isort]
+known-first-party = ["parking_common", "parking_web", "parking_dpc"]

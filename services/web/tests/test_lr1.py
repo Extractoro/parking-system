@@ -7,6 +7,7 @@ from datetime import UTC, datetime, timedelta
 import httpx
 from web_support import APP_A, APP_B, BASE, auth, headers
 
+
 def iso(day, hour: int, offset: str) -> str:
     return f"{day.isoformat()}T{hour:02d}:00:00{offset}"
 

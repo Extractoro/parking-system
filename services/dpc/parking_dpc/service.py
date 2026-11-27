@@ -1,17 +1,14 @@
-"""Service routes: GET /health, GET /metrics and GET /metrics/prom (open, without the token)."""
+"""Service routes: GET /health (common), GET /metrics and GET /metrics/prom (open, without the token)."""
 
 from fastapi import APIRouter
 from fastapi.responses import PlainTextResponse
 
-from . import config, metrics
+from parking_common import service as common
+
+from . import metrics
 
 router = APIRouter()
-
-
-@router.get("/health")
-async def health() -> dict[str, str]:
-    """Liveness without the database: item O1.2 measures its p95 under full load."""
-    return {"status": "ok", "instance": config.INSTANCE}
+router.include_router(common.router)  # GET /health: liveness without the database (O1.2 measures its p95)
 
 
 @router.get("/metrics")

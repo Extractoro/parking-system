@@ -7,8 +7,9 @@ import hmac
 
 from fastapi import Request
 
+from parking_common.problems import Problem
+
 from . import config
-from .problems import Problem
 
 
 async def require_token(request: Request) -> None:

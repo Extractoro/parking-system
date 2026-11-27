@@ -32,9 +32,11 @@ from fastapi import APIRouter, Depends, Query
 from psycopg import AsyncConnection
 from pydantic import BaseModel, Field
 
-from . import auth, config, db
-from .jsonlog import log
-from .problems import Problem
+from parking_common import db
+from parking_common.jsonlog import log
+from parking_common.problems import Problem
+
+from . import auth, config
 
 router = APIRouter(prefix="/v1", dependencies=[Depends(auth.require_token)])
 

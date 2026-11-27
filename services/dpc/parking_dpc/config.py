@@ -2,22 +2,18 @@
 
 import os
 
+from parking_common.config import (  # noqa: F401 - shared settings, read by the modules of this part as config.X
+    DATABASE_URL,
+    FAULT_DIR,
+    FAULTS,
+    INSTANCE,
+    POOL_SIZE,
+    PROBLEM_BASE,
+)
+from parking_common.config import env_float as _float
+from parking_common.config import env_int as _int
 
-def _int(name: str, default: int) -> int:
-    return int(os.environ.get(name, default))
-
-
-def _float(name: str, default: float) -> float:
-    return float(os.environ.get(name, default))
-
-
-INSTANCE = os.environ.get("INSTANCE", "api")
-
-DATABASE_URL = os.environ.get("DATABASE_URL", "postgresql://app:app@localhost:5432/app")
-POOL_MIN = _int("POOL_MIN", 1)
-POOL_SIZE = _int("POOL_SIZE", 10)
-POOL_TIMEOUT_S = _float("POOL_TIMEOUT_S", 2.0)
-STATEMENT_TIMEOUT_MS = _int("STATEMENT_TIMEOUT_MS", 5000)
+STATEMENT_TIMEOUT_MS = _int("STATEMENT_TIMEOUT_MS", 5000)  # passed to db.open_pool (Web: 2000)
 
 API_TOKEN = os.environ.get("API_TOKEN", "dev-token")
 CLIENT_ORIGIN = os.environ.get("CLIENT_ORIGIN", "http://localhost:8083")
@@ -70,8 +66,3 @@ RUNNER_TIMEOUT_S = _float("RUNNER_TIMEOUT_S", 5.0)
 PANEL_BATCH_FILE = os.environ.get("PANEL_BATCH_FILE", "/data/events/normal.jsonl")
 PANEL_WINDOW_MINUTES = _int("WINDOW_MINUTES", 5)
 PANEL_WATERMARK_MINUTES = _int("WATERMARK_MINUTES", 5)
-
-PROBLEM_BASE = os.environ.get("PROBLEM_BASE", "https://example.edu/problems/")
-
-FAULTS = os.environ.get("FAULTS", "off") == "on"
-FAULT_DIR = os.environ.get("FAULT_DIR", "/faults")
