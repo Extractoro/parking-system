@@ -20,7 +20,7 @@ flowchart LR
 
 ## Механізм
 
-**Хто змінює ресурс.** Задача Ray (`dpc/api/app/raytasks.py`) не має з'єднання з базою: вона розпізнає номер і
+**Хто змінює ресурс.** Задача Ray (`services/dpc/parking_dpc/raytasks.py`) не має з'єднання з базою: вона розпізнає номер і
 передає результат приймачу `POST /internal/effects` того самого api (той самий Bearer-токен; маршрут не входить у
 `openapi.yaml` і не публікується через nginx - api взагалі не за nginx). Приймач в одній транзакції:
 `INSERT INTO effect (effect_key, request_id, decision) … ON CONFLICT (effect_key) DO NOTHING RETURNING`; якщо рядок
@@ -54,20 +54,20 @@ flowchart LR
 журналів у драйвер вимкнено (`log_to_driver=False`), щоб журнал api не містив рядків задач.
 
 **Оновлення коду задач.** Код задачі імпортують процеси `ray-head` і `ray-worker` з того самого образу. Після будь-якої
-зміни `dpc/api/app`: `docker compose up -d --build api ray-head ray-worker`.
+зміни `services/dpc/parking_dpc`: `docker compose up -d --build api ray-head ray-worker`.
 
 ## Перевірки
 
 ```bash
 docker compose up -d api ray-head ray-worker
-uv run --no-project --python 3.13 --with pytest --with httpx --with "psycopg[binary]" --with numpy pytest dpc/api/tests -v
+uv run --only-group test pytest services/dpc/tests -v
 ```
 
 | Перевірка | Результат |
 |---|---|
-| `pytest dpc/api/tests`, `EXECUTION=ray` | 42 passed, 2 skipped (`pytest.txt`) |
+| `pytest services/dpc/tests`, `EXECUTION=ray` | 42 passed, 2 skipped (`pytest.txt`) |
 | `pytest test_lr1.py test_lr3.py`, `EXECUTION=local` | 19 passed (`pytest-local.txt`) - правило ЛР1 і приймач однакові в обох режимах |
-| `pytest web/server/tests` (регрес) | 52 passed (`pytest-web.txt`) |
+| `pytest services/web/tests` (регрес) | 52 passed (`pytest-web.txt`) |
 | `npx @redocly/cli lint contracts/dpc.openapi.yaml` | valid, 5 давніх попереджень (`openapi-lint.txt`) |
 | `docker compose config --quiet`; `tsc -b`, `eslint`, `npm run build` клієнта | без помилок (`compose-config.txt`, `client-build.txt`) |
 

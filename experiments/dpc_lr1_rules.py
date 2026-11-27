@@ -9,7 +9,7 @@ Then, in garage mall:
   4. the same event_id sent twice                -> the same Location, one stored request
   5. entry with booking_id and another plate     -> rejected booking-invalid
 The quota case (a booked car enters a garage full by quota) needs a nearly full garage and is
-checked by dpc/api/tests (test_booking_entry_passes_when_full_by_quota).
+checked by services/dpc/tests (test_booking_entry_passes_when_full_by_quota).
 
     uv run --no-project --python 3.13 --with httpx --with "psycopg[binary]" python experiments/dpc_lr1_rules.py
 """

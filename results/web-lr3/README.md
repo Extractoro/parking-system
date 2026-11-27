@@ -79,7 +79,7 @@ uv run --no-project --python 3.13 --with httpx --with "psycopg[binary]" python e
 | preflight з `http://localhost:8082` | 400 `Disallowed CORS origin`, `access-control-allow-origin` відсутній |
 | сторінка :8082 у браузері (Edge) | POST: «blocked by the browser (CORS)», у консолі «Response to preflight request doesn't pass access control check»; GET: заблоковано, хоча сервер відповів 200; форма → 401 |
 | та сама сторінка на :5173 | обидві відповіді прочитано (POST 401 - немає токена, GET 200) |
-| регрес | `pytest web/server/tests` 41 passed; `pytest dpc/api/tests` 34-35 passed, 1-2 failed (`processes 3 == 4`, PC-12; виправлено бар'єром частин, тег `dpc-lr2.1`: 36 passed, 2 skipped); lint 0 помилок; дослід О2.3 повторено |
+| регрес | `pytest services/web/tests` 41 passed; `pytest services/dpc/tests` 34-35 passed, 1-2 failed (`processes 3 == 4`, PC-12; виправлено бар'єром частин, тег `dpc-lr2.1`: 36 passed, 2 skipped); lint 0 помилок; дослід О2.3 повторено |
 
 ## Межі гарантій
 

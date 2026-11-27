@@ -58,7 +58,7 @@ Append видає вікно один раз, коли watermark (max(event_time
 | entries + exits | 12 000 | 12 000 |
 | Розбіжностей за (garage_id, window_start) і значеннями | 0 | |
 
-Пакетний розрахунок (`dpc/api/app/panel_batch.py`) читає той самий файл: межі `at − at mod 5 хв` від epoch,
+Пакетний розрахунок (`services/dpc/parking_dpc/panel_batch.py`) читає той самий файл: межі `at − at mod 5 хв` від epoch,
 `tick` не рахується, повтор `event_id` - один раз, повертаються лише вікна з кінцем ≤ max(event_time) − 5 хв.
 Перше вікно: `airport` [07:00, 07:05) 81 в'їзд / 68 виїздів, `mall` 232 / 234.
 

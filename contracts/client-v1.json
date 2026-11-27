@@ -1,6 +1,6 @@
 {
   "client_version": "1.0",
-  "description": "Saved requests of the client of version N (tag web-lr5) of C09 «Паркінги», format: see web/server/tests/compat_replay.py. Sent as an ordinary user (role user). The booking is a year ahead on center-1 (not race-test, not the levels of the experiments) and the last step cancels it, so repeated runs do not fill the hour.",
+  "description": "Saved requests of the client of version N (tag web-lr5) of C09 «Паркінги», format: see services/web/tests/compat_replay.py. Sent as an ordinary user (role user). The booking is a year ahead on center-1 (not race-test, not the levels of the experiments) and the last step cancels it, so repeated runs do not fill the hour.",
   "steps": [
     {
       "name": "garages",

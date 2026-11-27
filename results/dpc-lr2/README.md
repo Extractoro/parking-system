@@ -69,12 +69,12 @@ api `:8000` з тим самим `VITE_DPC_TOKEN`, що й «Barrier».
 
 ```bash
 docker compose up -d api
-uv run --no-project --python 3.13 --with pytest --with httpx --with "psycopg[binary]" --with numpy pytest dpc/api/tests -v
+uv run --only-group test pytest services/dpc/tests -v
 curl -s -X POST localhost:8000/v1/compute -H 'Authorization: Bearer dev-token' -H 'Content-Type: application/json' \
   -d '{"a":0,"b":14,"n":20000000,"workers":4,"method":"midpoint"}'
 ```
 
-Тести ЛР2 (`dpc/api/tests/test_lr2.py`, 23 + 2 пропущені: Сімпсон з непарним `n`) працюють проти запущеного
+Тести ЛР2 (`services/dpc/tests/test_lr2.py`, 23 + 2 пропущені: Сімпсон з непарним `n`) працюють проти запущеного
 api; перевірка з послідовним циклом імпортує `app/integrate.py`, тому потрібен `--with numpy`.
 
 ## Досліди

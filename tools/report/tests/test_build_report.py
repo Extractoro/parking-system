@@ -125,7 +125,7 @@ def test_unknown_commit_is_an_error(tmp_path):
         ("Від 1–24 годин.", "dash"),
         ("Модель описано в README.", "internal document"),
         ("Рішення записано в docs/decisions.md.", "internal document"),
-        ("Код у web/server/app/bookings.py.", "internal document"),
+        ("Код у services/web/parking_web/bookings.py.", "internal document"),
         ("Перевіряє test_5.", "test or file name"),
         ("Міграція 002_c09_booking.sql.", "test or file name"),
         ("Звіт згенеровано автоматично.", "mention of AI"),

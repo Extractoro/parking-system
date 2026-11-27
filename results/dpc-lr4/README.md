@@ -45,14 +45,14 @@ UTC за 300 днів 2026 р. з денними годинами, `minutes` - �
 не перетасовуються: `HashAggregate` partial → `Exchange hashpartitioning(garage_id, name)` → `HashAggregate` final
 (`plan-auto-broadcast.txt`).
 
-Маршрути api (`dpc/api/app/reports.py`): `POST /v1/reports/main/refresh` → `POST http://spark-runner:8000/jobs`
+Маршрути api (`services/dpc/parking_dpc/reports.py`): `POST /v1/reports/main/refresh` → `POST http://spark-runner:8000/jobs`
 → 202 `{job: {run, state}}`; запускач тримає одну задачу на скрипт, повторний запуск - 409 `report-running` (Problem
 Details, поле `run`). `GET /v1/reports/main` → `{job, published, rows}`: `job` - найновіша задача запускача,
 `published`/`rows` - запуск із вказівника. На малому наборі задача триває 28 с (з них ≈ 15 с - старт Spark).
 
 ## Еталон (О4.3)
 
-`dpc/api/app/reference.py`: `pyarrow.dataset` порціями по 262 144 рядки, кожен рядок додається до словника
+`services/dpc/parking_dpc/reference.py`: `pyarrow.dataset` порціями по 262 144 рядки, кожен рядок додається до словника
 `garage_id → [кількість, сума хвилин, сума копійок]` у цілих Python, середнє - сума / кількість, назви - з довідника.
 Набір - той, на який указує `current`. Порівняння `compare()` за ключем `garage_id`: цілі й рядки - те саме значення
 того самого типу, `avg_minutes` - у межах 1e-9. Еталон рахує 10⁵ рядків за 0.12-0.74 с, 10⁷ - за 6.8 с.

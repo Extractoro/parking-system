@@ -1,0 +1,104 @@
+[
+  {
+    "case": "accepted entry (dpc-race empty)",
+    "event_id": "59fb2ad1-9889-46ea-9621-2ee2f6001a2b",
+    "request_state": "done",
+    "reason": null,
+    "total_ms": 1639.892,
+    "flag_taken": true,
+    "occupied_before": 0,
+    "occupied_after": 1,
+    "effect_rows": [
+      {
+        "effect_key": "59fb2ad1-9889-46ea-9621-2ee2f6001a2b",
+        "decision": "accepted",
+        "reason": null
+      }
+    ],
+    "entry_rows": 1,
+    "garage": {
+      "occupied": 1,
+      "inside": 1,
+      "spots": 5,
+      "invariant_ok": true,
+      "execution": "ray"
+    },
+    "log": [
+      "api-1  | {\"time\": \"2026-11-27T13:44:51.185+00:00\", \"instance\": \"api\", \"event\": \"effect.accepted\", \"effect_key\": \"59fb2ad1-9889-46ea-9621-2ee2f6001a2b\", \"request_id\": \"05c7c76b-bb6c-4ede-8834-9b338eee83b1\", \"decision\": \"accepted\", \"reason\": null}",
+      "api-1  | {\"time\": \"2026-11-27T13:44:53.142+00:00\", \"instance\": \"api\", \"event\": \"effect.repeated\", \"effect_key\": \"59fb2ad1-9889-46ea-9621-2ee2f6001a2b\", \"request_id\": \"05c7c76b-bb6c-4ede-8834-9b338eee83b1\", \"decision\": \"accepted\"}",
+      "ray-head-1  | {\"time\": \"2026-11-27T13:44:51.187+00:00\", \"instance\": \"ray-head\", \"event\": \"fault.hit\", \"place\": \"after_effect_before_ack\"}",
+      "ray-head-1  | {\"time\": \"2026-11-27T13:44:53.145+00:00\", \"instance\": \"ray-head\", \"event\": \"task.done\", \"event_id\": \"59fb2ad1-9889-46ea-9621-2ee2f6001a2b\", \"request_id\": \"05c7c76b-bb6c-4ede-8834-9b338eee83b1\", \"decision\": \"accepted\", \"repeated\": true, \"ms\": 472}"
+    ],
+    "ray_attempts": [
+      {
+        "task_id": "67a2e8cfa5a06db3",
+        "attempt": 0,
+        "state": "FAILED",
+        "error_type": "WORKER_DIED",
+        "node": "9c677b49",
+        "pid": null,
+        "start_ms": 1795787089931.0
+      },
+      {
+        "task_id": "67a2e8cfa5a06db3",
+        "attempt": 1,
+        "state": "FINISHED",
+        "error_type": null,
+        "node": "9c677b49",
+        "pid": 1031,
+        "start_ms": 1795787092376.0
+      }
+    ]
+  },
+  {
+    "case": "rejected entry (dpc-race full)",
+    "event_id": "93cce54a-565b-47eb-b1eb-a64832ad43be",
+    "request_state": "rejected",
+    "reason": "full",
+    "total_ms": 507.657,
+    "flag_taken": true,
+    "occupied_before": 5,
+    "occupied_after": 5,
+    "effect_rows": [
+      {
+        "effect_key": "93cce54a-565b-47eb-b1eb-a64832ad43be",
+        "decision": "rejected",
+        "reason": "full"
+      }
+    ],
+    "entry_rows": 0,
+    "garage": {
+      "occupied": 5,
+      "inside": 5,
+      "spots": 5,
+      "invariant_ok": true,
+      "execution": "ray"
+    },
+    "log": [
+      "api-1  | {\"time\": \"2026-11-27T13:45:01.520+00:00\", \"instance\": \"api\", \"event\": \"effect.accepted\", \"effect_key\": \"93cce54a-565b-47eb-b1eb-a64832ad43be\", \"request_id\": \"4412e57f-2cf0-4b40-9239-06dfc4d4a803\", \"decision\": \"rejected\", \"reason\": \"full\"}",
+      "api-1  | {\"time\": \"2026-11-27T13:45:03.298+00:00\", \"instance\": \"api\", \"event\": \"effect.repeated\", \"effect_key\": \"93cce54a-565b-47eb-b1eb-a64832ad43be\", \"request_id\": \"4412e57f-2cf0-4b40-9239-06dfc4d4a803\", \"decision\": \"rejected\"}",
+      "ray-head-1  | {\"time\": \"2026-11-27T13:45:01.525+00:00\", \"instance\": \"ray-head\", \"event\": \"fault.hit\", \"place\": \"after_effect_before_ack\"}",
+      "ray-head-1  | {\"time\": \"2026-11-27T13:45:03.300+00:00\", \"instance\": \"ray-head\", \"event\": \"task.done\", \"event_id\": \"93cce54a-565b-47eb-b1eb-a64832ad43be\", \"request_id\": \"4412e57f-2cf0-4b40-9239-06dfc4d4a803\", \"decision\": \"rejected\", \"repeated\": true, \"ms\": 480}"
+    ],
+    "ray_attempts": [
+      {
+        "task_id": "f81ec6ff838b16db",
+        "attempt": 0,
+        "state": "FAILED",
+        "error_type": "WORKER_DIED",
+        "node": "9c677b49",
+        "pid": 1031,
+        "start_ms": 1795787101068.0
+      },
+      {
+        "task_id": "f81ec6ff838b16db",
+        "attempt": 1,
+        "state": "FINISHED",
+        "error_type": null,
+        "node": "9c677b49",
+        "pid": 1069,
+        "start_ms": 1795787102522.0
+      }
+    ]
+  }
+]

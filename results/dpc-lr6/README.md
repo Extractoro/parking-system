@@ -93,8 +93,8 @@ A після відновлення виявив `lease-expired`, а запис,
 
 | Перевірка | Результат |
 |---|---|
-| `pytest dpc/api/tests` (координатори працюють) | 61 passed, 2 skipped (`pytest.txt`) |
-| `pytest web/server/tests` | 59 passed (`pytest-web.txt`) |
+| `pytest services/dpc/tests` (координатори працюють) | 61 passed, 2 skipped (`pytest.txt`) |
+| `pytest services/web/tests` | 59 passed (`pytest-web.txt`) |
 | Наскрізний шлях Web ЛР4 (`web_lr4.py e2e`) | `succeeded`, бронювання `entered`, DPC `done`, повтор - той самий запит (`e2e-lr4.txt`) |
 | `redocly lint contracts/dpc.openapi.yaml`; `docker compose config --quiet` | valid, 5 давніх попереджень; CONFIG_OK |
 

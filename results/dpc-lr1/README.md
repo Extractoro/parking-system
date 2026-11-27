@@ -45,11 +45,11 @@ AND occupied <= spots)` у таблиці - другий захист.
 
 ```bash
 docker compose up -d api
-uv run --no-project --python 3.13 --with pytest --with httpx --with "psycopg[binary]" pytest dpc/api/tests -v
+uv run --only-group test pytest services/dpc/tests -v
 npx @redocly/cli lint contracts/dpc.openapi.yaml
 ```
 
-Тести (`dpc/api/tests/test_lr1.py`, 13) працюють проти запущеного стенда; кожен створює власний тестовий
+Тести (`services/dpc/tests/test_lr1.py`, 13) працюють проти запущеного стенда; кожен створює власний тестовий
 паркінг `t-…` (без тарифу, каталог Web його не показує), а за потреби рівень, користувача й бронювання -
 це фікстури тестів, сам сервіс таблиць Web не змінює.
 
@@ -110,7 +110,7 @@ docker compose start api                                 # відновленн�
 ```
 
 Рядки журналу: `{"event": "api.draining", "queued": 46, "processing": 4}`, `{"event": "api.drained",
-"count": 50, "seconds": 4.0}`, `{"event": "api.stopped"}`. Місце - `dpc/api/app/entries.py`
+"count": 50, "seconds": 4.0}`, `{"event": "api.stopped"}`. Місце - `services/dpc/parking_dpc/entries.py`
 (`_install_sigterm`, `_drain_then_exit`). Відновлювати дані не треба; повне скидання тестового паркінгу
 `dpc-race` роблять сценарії дослідів, усієї бази - `docker compose down -v`.
 

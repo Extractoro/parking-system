@@ -64,10 +64,10 @@ N не читає нових колонок, а її вставка без `spot
 
 ## Сумісність (О6.2)
 
-`contracts/client-v1.json` (формат описано в `web/server/tests/compat_replay.py`, для `check --replay`) - запити клієнта N від імені
+`contracts/client-v1.json` (формат описано в `services/web/tests/compat_replay.py`, для `check --replay`) - запити клієнта N від імені
 звичайного користувача: каталог, години, список, створення без `spot_type` (center-1, 2027-11-25 10:00, рік
 наперед), повтор з тим самим ключем (`same_id_as`), читання, зміна номера (`if_match_from`), скасування останнім
-кроком. Тест `web/server/tests/test_lr6.py::test_1` надсилає їх до N+1 і перевіряє статуси, поля й `spot_type =
+кроком. Тест `services/web/tests/test_lr6.py::test_1` надсилає їх до N+1 і перевіряє статуси, поля й `spot_type =
 regular`. Подія попередньої схеми: фікстура `tests/fixtures/entry_requested_v1.json` (копія рядка outbox, записаного
 N) проходить справжнім шляхом outbox → publisher → Kafka → worker N+1; `test_7[1]` - операція `succeeded`,
 сповіщення «Barrier opened», один рядок `processed_message`; `test_7[2]` - схема 2 з `spot_type: ev` → «Barrier

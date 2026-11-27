@@ -18,7 +18,7 @@ since we read it (keys and values in base64):
     reply["succeeded"]   # False - someone was first; the failure branch returned the current value
 
 Other targets of compare: "CREATE" (create_revision, 0 - the key does not exist), "VALUE", "LEASE".
-Taking the role and the generation: main.py; the check of the generation: the resource (dpc/api/app/tariff.py).
+Taking the role and the generation: main.py; the check of the generation: the resource (services/dpc/parking_dpc/tariff.py).
 """
 
 import base64

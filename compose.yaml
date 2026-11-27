@@ -15,7 +15,9 @@
 # Web part (./web)
 # ---------------------------------------------------------------------------------------------
 x-server: &server
-  build: ./web/server
+  build:
+    context: .
+    dockerfile: services/web/Dockerfile
   image: project-web:${APP_TAG:-dev}
   environment: &server-env
     DATABASE_URL: postgresql://app:app@postgres:5432/app
@@ -47,7 +49,9 @@ x-after-broker: &after-broker
 # DPC part (./dpc)
 # ---------------------------------------------------------------------------------------------
 x-api: &api
-  build: ./dpc/api
+  build:
+    context: .
+    dockerfile: services/dpc/Dockerfile
   image: project-dpc-api:${APP_TAG:-dev}
   environment: &api-env
     DATABASE_URL: postgresql://app:app@postgres:5432/app
@@ -268,7 +272,7 @@ services:
     command:
       - "python"
       - "-m"
-      - "app.publisher"
+      - "parking_web.publisher"
     environment:
       <<: *server-env
       INSTANCE: publisher
@@ -278,7 +282,7 @@ services:
     command:
       - "python"
       - "-m"
-      - "app.worker"
+      - "parking_web.worker"
     environment:
       <<: *server-env
       INSTANCE: worker
@@ -290,7 +294,7 @@ services:
     command:
       - "python"
       - "-m"
-      - "app.relay"
+      - "parking_web.relay"
     environment:
       <<: *server-env
       INSTANCE: relay
@@ -302,7 +306,7 @@ services:
     <<: *server
     command:
       - "uvicorn"
-      - "app.gateway:app"
+      - "parking_web.gateway:app"
       - "--host"
       - "0.0.0.0"
       - "--port"
@@ -322,7 +326,7 @@ services:
     <<: *server
     command:
       - "uvicorn"
-      - "app.gateway:app"
+      - "parking_web.gateway:app"
       - "--host"
       - "0.0.0.0"
       - "--port"

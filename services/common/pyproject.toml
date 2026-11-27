@@ -1,0 +1,17 @@
+[project]
+name = "parking-common"
+version = "0.1.0"
+description = "Code shared by the Web and DPC services: database pool, JSON log, problems, faults, metrics"
+requires-python = ">=3.14"
+dependencies = [
+    "fastapi>=0.149.0",
+    "psycopg[binary,pool]>=3.3.6",
+]
+
+[build-system]
+requires = ["uv_build>=0.8.22,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "parking_common"
+module-root = ""
