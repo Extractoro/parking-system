@@ -1,2 +1,9 @@
-# Shell scripts run inside Linux containers: CRLF line endings break them ("\r: not found").
+# Text files are stored with LF in the repository; the working tree uses the platform default.
+* text=auto
+# Shell scripts and Python run inside Linux containers: always LF ("\r: not found" otherwise).
 *.sh text eol=lf
+*.py text eol=lf
+# Binary report assets
+*.png binary
+*.svg text
+*.docx binary
