@@ -4,10 +4,10 @@ Uses the installed Microsoft Edge (channel "msedge"):
 
     uv run --no-project --python 3.13 --with playwright python tools/report/screenshots/dpc-lr3.py grafana|ray|garage
 
-grafana  right after `experiments/dpc_lr3.py inflight` (profile observability: prometheus grafana): the top row
+grafana  right after `experiments/run.sh dpc-lr3-inflight` (profile observability: prometheus grafana): the top row
          of the dashboard "DPC project" (queue_length; in_flight with IN_FLIGHT_LIMIT) for the last --minutes (8).
          Writes docs/reports/img/dpc-lr3-grafana.png.
-ray      right after `experiments/dpc_lr3.py fault`: the task table of the Ray Dashboard (:8265), the job of the
+ray      right after `experiments/run.sh dpc-lr3-fault`: the task table of the Ray Dashboard (:8265), the job of the
          api, the attempts of process_entry (the attempt 0 FAILED after fault.hit, the attempt 1 FINISHED).
          Writes docs/reports/img/dpc-lr3-ray.png.
 garage   the client (npm --prefix client run dev, :5173): the garage card of dpc-race after the fault

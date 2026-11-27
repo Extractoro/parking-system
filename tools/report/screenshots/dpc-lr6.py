@@ -8,10 +8,10 @@ owner     the role card (owner, generation, lease) and the current tariffs. Writ
 stale     makes coordinator-a the owner (restart of coordinator-b), pauses it for 9 s (docker compose pause/unpause, the
           scenario of the experiment), then the history of mall with the rejected write of the old owner (stale) and
           the check ok. Writes docs/reports/img/dpc-lr6-stale.png.
-unfenced  after `uv run experiments/dpc_lr6.py unfenced --keep`: the history of dpc-race (writes of both managers
+unfenced  after `KEEP=1 experiments/run.sh dpc-lr6-unfenced`: the history of dpc-race (writes of both managers
           accepted without the check) and the check ok = false. Writes docs/reports/img/dpc-lr6-unfenced.png and
           dpc-lr6-unfenced-check.png;
-          clean dpc-race afterwards with `uv run experiments/dpc_lr6.py restore`.
+          then `experiments/run.sh dpc-lr6-unfenced` again without KEEP restores it.
 """
 
 import os
