@@ -11,9 +11,9 @@ from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # services/dpc: parking_dpc.integrate without FastAPI
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # services/dpc: parking_dpc.domain.integral without FastAPI
 
-from parking_dpc import integrate
+from parking_dpc.domain import integral as integrate
 
 TOLERANCE = 1e-9  # relative, COMPUTE_TOLERANCE of the service and dpc.compute.tolerance of checks.yaml
 

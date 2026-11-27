@@ -1,41 +1,32 @@
 """DPC lab 4: the batch report of Spark through the api (O4.2), its reference (O4.3), the pointer (D4.3).
 
-  POST /v1/reports/main/refresh   -> spark-runner POST /jobs {script: report.py, args: [..., /data/reports/runs/{run}]}
-                                     202 {job: {run, state}}; 409 report-running while a report job runs
-  GET  /v1/reports/main           -> {job, published, rows}: the newest report job of the runner and the rows
-                                     of the published run (the pointer /data/reports/current)
-  GET  /v1/reports/main/reference -> {published, rows}: the reference over the SAME set as the published run
+  refresh()    -> spark-runner POST /jobs {script: report.py, args: [..., /data/reports/runs/{run}]}
+                  {job: {run, state}}; 409 report-running while a report job runs
+  report()     -> {job, published, rows}: the newest report job of the runner and the rows
+                  of the published run (the pointer /data/reports/current)
+  reference()  -> {published, rows}: the reference over the SAME set as the published run
 
 The api keeps no job state of its own: the runner is the source of the job state, the pointer file is the
 source of the published report, so a restart of the api loses nothing. Before the first successful run
-GET /v1/reports/main is 200 with job.state "none" (or "running") and rows [].
+GET /v1/reports/main (api/reports.py) is 200 with job.state "none" (or "running") and rows [].
 """
 
 import asyncio
 import json
 import time
 from pathlib import Path
-from typing import Annotated, Any, Literal
+from typing import Any
 
 import httpx
-from fastapi import APIRouter, Body, Depends, Response
-from pydantic import BaseModel, ConfigDict
 
 from parking_common.jsonlog import log
 from parking_common.problems import Problem
 
-from . import auth, config, reference
-
-router = APIRouter(prefix="/v1/reports", dependencies=[Depends(auth.require_token)])
+from .. import config
+from . import reference as ref
 
 POINTER = Path(config.REPORTS_DIR) / "current"
 RUNS = Path(config.REPORTS_DIR) / "runs"
-
-
-class RefreshBody(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    dataset: Literal["small", "big"] | None = None
-    join: Literal["auto", "shuffle"] = "auto"
 
 
 def dataset_paths(name: str) -> tuple[str, str]:
@@ -80,11 +71,9 @@ def _read_published() -> dict[str, Any] | None:
     return {"pointer": pointer, "rows": rows["rows"]}
 
 
-@router.post("/main/refresh", status_code=202)
-async def refresh(response: Response, body: Annotated[RefreshBody | None, Body()] = None) -> dict[str, Any]:
-    body = body or RefreshBody()
-    facts, dim = dataset_paths(body.dataset or config.REPORT_DATASET)
-    args = ["--facts", facts, "--dim", dim, "--out", f"{RUNS}/{{run}}", "--pointer", str(POINTER), "--join", body.join]
+async def refresh(dataset: str | None, join: str) -> dict[str, Any]:
+    facts, dim = dataset_paths(dataset or config.REPORT_DATASET)
+    args = ["--facts", facts, "--dim", dim, "--out", f"{RUNS}/{{run}}", "--pointer", str(POINTER), "--join", join]
     try:
         async with _runner() as client:
             r = await client.post("/jobs", json={"script": config.REPORT_SCRIPT, "args": args})
@@ -102,13 +91,11 @@ async def refresh(response: Response, body: Annotated[RefreshBody | None, Body()
     if r.status_code != 202:
         raise Problem(502, "runner-error", "Spark job runner refused the job", r.text[:200])
     job = r.json()
-    log("report.started", run=job["run"], facts=facts, join=body.join)
-    response.headers["Location"] = "/v1/reports/main"
+    log("report.started", run=job["run"], facts=facts, join=join)
     return {"job": _job_view(job)}
 
 
-@router.get("/main")
-async def get_report() -> dict[str, Any]:
+async def report() -> dict[str, Any]:
     try:
         job = _job_view(await _latest_job())
     except httpx.HTTPError:
@@ -125,8 +112,7 @@ class _Cache:
     lock = asyncio.Lock()
 
 
-@router.get("/main/reference")
-async def get_reference() -> dict[str, Any]:
+async def reference() -> dict[str, Any]:
     published = await asyncio.to_thread(_read_published)
     if published is not None:
         pointer = published["pointer"]
@@ -139,10 +125,10 @@ async def get_reference() -> dict[str, Any]:
                       f"{facts} not found: generate it with docker compose run --rm generator")
 
     async with _Cache.lock:  # one computation at a time; the same set is computed once
-        key = await asyncio.to_thread(lambda: (reference.signature(facts), reference.signature(dim)))
+        key = await asyncio.to_thread(lambda: (ref.signature(facts), ref.signature(dim)))
         if _Cache.key != key or _Cache.value is None:
             started = time.monotonic()
-            rows = await asyncio.to_thread(reference.compute, facts, dim)
+            rows = await asyncio.to_thread(ref.compute, facts, dim)
             seconds = round(time.monotonic() - started, 3)
             _Cache.key, _Cache.value = key, {"facts": facts, "dim": dim, "seconds": seconds, "rows": rows}
             log("report.reference", facts=facts, rows=len(rows), seconds=seconds)

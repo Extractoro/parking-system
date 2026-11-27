@@ -49,7 +49,7 @@ import psycopg
 from psycopg.rows import dict_row
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "services" / "dpc"))
-from parking_dpc.panel_batch import compute, epoch_ms, iso
+from parking_dpc.domain.panel import compute, epoch_ms, iso
 
 BASE = os.environ.get("DPC_BASE", "http://localhost:8000")
 TOKEN = os.environ.get("API_TOKEN", "dev-token")

@@ -28,7 +28,7 @@ import httpx
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "services" / "dpc"))
-from parking_dpc import integrate  # noqa: E402  - the reference and the constants of the card
+from parking_dpc.domain import integral as integrate  # noqa: E402  - the reference and the constants of the card
 
 OUT = ROOT / "results" / "dpc-lr2"
 BASE = os.environ.get("DPC_BASE", "http://localhost:8000")

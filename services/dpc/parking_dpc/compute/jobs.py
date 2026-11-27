@@ -1,10 +1,6 @@
-"""POST /v1/compute and its state (DPC lab 2, O2.1-O2.4).
+"""Computations of DPC lab 2 (O2.1-O2.4): the jobs, one at a time, and their state (routes in api/compute.py).
 
-POST /v1/compute       -> 202 + Location + ComputeJob; a computation already running -> 429 Retry-After
-GET  /v1/compute/{id}  -> ComputeJob: state running | done | failed, active_parts, result
-GET  /v1/compute       -> the last jobs (the Compute page of the client)
-
-The integral itself is in integrate.py. One computation at a time: a new process pool per job takes
+The integral itself is in domain/integral.py, its process pool in compute/pool.py. One computation at a time: a new process pool per job takes
 all CPUs of the container, a second pool would only slow both down (and dozens of pools would exhaust
 memory). The pool is created and awaited in a thread of the default executor (run_in_executor), so the
 event loop keeps serving /health and the queue of lab 1 while the processes compute. Jobs live in
@@ -17,39 +13,14 @@ import uuid
 from collections import OrderedDict
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from typing import Any, Literal
-
-from fastapi import APIRouter, Depends, Query, Response
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from typing import Any
 
 from parking_common.jsonlog import log
 from parking_common.problems import Problem
 
-from . import auth, config, integrate, metrics
-
-N_MAX = 1_000_000_000
-
-
-class ComputeCreate(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    a: float = Field(ge=0, le=integrate.T, description="start hour of the day")
-    b: float = Field(ge=0, le=integrate.T, description="end hour of the day")
-    n: int = Field(ge=1, le=N_MAX, description="number of subintervals")
-    workers: Literal[1, 2, 4]
-    method: Literal["midpoint", "trapezoid", "simpson"] = "midpoint"
-    order: Literal["forward", "reverse"] = "forward"
-    mode: Literal["none", "lock", "local"] = "local"
-    block: int | None = Field(default=None, ge=1_000, le=10_000_000)
-    omax: float = Field(default=integrate.OMAX, gt=0, le=100_000)
-
-    @model_validator(mode="after")
-    def interval_ok(self) -> ComputeCreate:
-        if not self.a < self.b:
-            raise ValueError("a must be less than b")
-        if self.method == "simpson" and self.n % 2:
-            raise ValueError("simpson needs an even n")
-        return self
+from .. import config, metrics
+from ..domain import integral
+from . import pool
 
 
 @dataclass
@@ -129,7 +100,7 @@ async def _run(job: Job) -> None:
     try:
         job.result = await loop.run_in_executor(
             None,
-            lambda: integrate.run(
+            lambda: pool.run(
                 p["a"], p["b"], p["n"], p["workers"], p["method"], p["order"], p["mode"], p["block"], p["omax"],
                 nice=config.COMPUTE_NICE, on_part=part_done, on_pool=keep_pool,
             ),
@@ -150,19 +121,16 @@ async def _run(job: Job) -> None:
         state.running = None
 
 
-router = APIRouter(prefix="/v1", dependencies=[Depends(auth.require_token)])
-
-
-@router.post("/compute", status_code=202)
-async def create_compute(body: ComputeCreate, response: Response) -> dict[str, Any]:
-    if state.running is not None:  # check and set without an await in between: atomic on the event loop
+def submit(params: dict[str, Any], workers: int) -> Job:
+    """Start a computation; 429 while another one runs (check and set without an await in between:
+    atomic on the event loop)."""
+    if state.running is not None:
         state.rejected += 1
         raise Problem(429, "compute-busy", "A computation is already running",
                       "One computation at a time; repeat after the current one ends",
                       headers={"Retry-After": str(config.COMPUTE_RETRY_AFTER_S)}, running=state.running.id)
-    params = body.model_dump()
-    params["block"] = body.block or (integrate.BLOCK if body.mode == "local" else integrate.SHARED_BLOCK)
-    job = Job(id=str(uuid.uuid4()), params=params, created=datetime.now(UTC), active_parts=body.workers)
+    params["block"] = params["block"] or (integral.BLOCK if params["mode"] == "local" else integral.SHARED_BLOCK)
+    job = Job(id=str(uuid.uuid4()), params=params, created=datetime.now(UTC), active_parts=workers)
     state.running = job
     state.jobs[job.id] = job
     while len(state.jobs) > config.COMPUTE_KEEP:
@@ -170,22 +138,18 @@ async def create_compute(body: ComputeCreate, response: Response) -> dict[str, A
     task = asyncio.create_task(_run(job), name=f"compute-{job.id}")
     state.tasks.add(task)
     task.add_done_callback(state.tasks.discard)
-    log("compute.started", id=job.id, workers=body.workers, n=body.n, method=body.method, mode=body.mode)
-    response.headers["Location"] = f"/v1/compute/{job.id}"
-    return view(job)
+    log("compute.started", id=job.id, workers=workers, n=params["n"], method=params["method"], mode=params["mode"])
+    return job
 
 
-@router.get("/compute/{job_id}")
-async def get_compute(job_id: str) -> dict[str, Any]:
+def get(job_id: str) -> Job:
     job = state.jobs.get(job_id)
     if job is None:
         raise Problem(404, "not-found", "No such computation", f"computation {job_id} not found")
-    return view(job)
+    return job
 
 
-@router.get("/compute")
-async def list_compute(limit: int = Query(default=20, ge=1, le=100)) -> dict[str, Any]:
+def latest(limit: int) -> list[Job]:
     jobs = list(state.jobs.values())[-limit:]
     jobs.reverse()
-    return {"items": [view(j) for j in jobs], "running": state.running.id if state.running else None}
-
+    return jobs

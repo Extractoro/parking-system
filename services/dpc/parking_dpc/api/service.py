@@ -5,7 +5,7 @@ from fastapi.responses import PlainTextResponse
 
 from parking_common import service as common
 
-from . import metrics
+from .. import metrics
 
 router = APIRouter()
 router.include_router(common.router)  # GET /health: liveness without the database (O1.2 measures its p95)

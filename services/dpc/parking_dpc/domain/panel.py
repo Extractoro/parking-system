@@ -1,6 +1,6 @@
-"""DPC lab 5: the windows of the streaming job computed without Spark (O5.5); used by /v1/panel/batch and tests.
+"""DPC lab 5: the windows of the streaming job computed without Spark (O5.5); used by /v1/panel/batch (panel/service.py) and tests.
 
-Rules = rules of spark/jobs/stream.py: windows of window_minutes from the Unix epoch in UTC, [start, end);
+Rules = rules of the streaming job (analytics, jobs/stream.py): windows of window_minutes from the Unix epoch in UTC, [start, end);
 the service event tick is not counted but moves the watermark; a repeated event_id is counted once (the
 first delivery, as dropDuplicatesWithinWatermark keeps the first one); only windows that the stream must
 have finalized: window end <= max(event_time) - watermark. Lateness is not modelled: a late delivery counts
@@ -8,10 +8,7 @@ in its event-time window (the stream may drop it, experiment O5.3).
 """
 
 import json
-import os
 from datetime import UTC, datetime, timedelta
-from functools import lru_cache
-from pathlib import Path
 from typing import Any
 
 TICK = "tick"
@@ -76,15 +73,3 @@ def compute(lines: list[str], window_minutes: int, watermark_minutes: int) -> di
         "not_final": sum(1 for (start, _g) in counts if watermark is None or start + width > watermark),
         "windows": windows,
     }
-
-
-@lru_cache(maxsize=16)
-def _compute_file(path: str, _mtime_ns: int, _size: int, window_minutes: int, watermark_minutes: int) -> dict[str, Any]:
-    lines = Path(path).read_text(encoding="utf-8").splitlines()
-    return compute(lines, window_minutes, watermark_minutes)
-
-
-def compute_file(path: str, window_minutes: int, watermark_minutes: int) -> dict[str, Any]:
-    """compute() over a file; cached by name, size and modification time."""
-    stat = os.stat(path)
-    return _compute_file(path, stat.st_mtime_ns, stat.st_size, window_minutes, watermark_minutes)

@@ -8,7 +8,7 @@ process_entry(request) -> decision of the receiver
      before the task is acknowledged; Ray runs the task again (max_retries) with the same event_id,
      the receiver answers with the stored decision.
 
-The module is imported by the api (to submit) and by the Ray worker processes (to run): keep its
+The module is imported by the api (queue/dispatcher.py, to submit) and by the Ray worker processes (to run): keep its
 imports light, no FastAPI and no database here.
 """
 
@@ -21,7 +21,7 @@ import ray
 from parking_common.faults import fault
 from parking_common.jsonlog import log
 
-from . import config
+from .. import config
 
 RECEIVER_ATTEMPTS = 20  # a short outage of the api (restart) is waited for inside one attempt of the task
 _client: httpx.Client | None = None  # one keep-alive client per Ray worker process

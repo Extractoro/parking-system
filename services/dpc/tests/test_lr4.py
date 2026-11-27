@@ -15,7 +15,8 @@ import pyarrow.parquet as pq
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from parking_dpc import reference  # noqa: E402
+from parking_dpc.domain import report as reporting  # noqa: E402
+from parking_dpc.reports import reference  # noqa: E402
 
 KEYS = ["garage_id"]
 
@@ -52,7 +53,7 @@ def test_reference_on_fixed_set(fixed_set):
         {"garage_id": "mall", "name": "ТЦ Південний", "sessions": 4, "total_minutes": 131, "avg_minutes": 32.75,
          "revenue_minor": 15000},
     ]  # podil has no row in the reference table (inner join), airport has no facts
-    assert all(type(r[f]) is int for r in rows for f in reference.INT_FIELDS)
+    assert all(type(r[f]) is int for r in rows for f in reporting.INT_FIELDS)
 
 
 def test_reference_reads_in_batches(fixed_set, monkeypatch):
@@ -65,12 +66,12 @@ def test_compare_by_keys():
     a = [{"garage_id": "mall", "sessions": 4, "avg_minutes": 32.75}, {"garage_id": "center", "sessions": 2,
                                                                       "avg_minutes": 360.0}]
     b = list(reversed(a))  # order does not matter, keys do
-    assert reference.compare(a, b, KEYS, 1e-9) == []
-    assert reference.compare(a, [b[0] | {"avg_minutes": 360.0 + 1e-5}, b[1]], KEYS, 1e-9)  # beyond the tolerance
-    assert reference.compare(a, [b[0] | {"avg_minutes": 360.0 * (1 + 1e-12)}, b[1]], KEYS, 1e-9) == []
-    assert reference.compare(a, [b[0] | {"sessions": 3}, b[1]], KEYS, 1e-9)  # counts exactly
-    assert reference.compare(a, [b[0] | {"sessions": 2.0}, b[1]], KEYS, 1e-9)  # and of integer type
-    assert reference.compare(a, b[:1], KEYS, 1e-9) == ["('mall',): missing in the reference"]
+    assert reporting.compare(a, b, KEYS, 1e-9) == []
+    assert reporting.compare(a, [b[0] | {"avg_minutes": 360.0 + 1e-5}, b[1]], KEYS, 1e-9)  # beyond the tolerance
+    assert reporting.compare(a, [b[0] | {"avg_minutes": 360.0 * (1 + 1e-12)}, b[1]], KEYS, 1e-9) == []
+    assert reporting.compare(a, [b[0] | {"sessions": 3}, b[1]], KEYS, 1e-9)  # counts exactly
+    assert reporting.compare(a, [b[0] | {"sessions": 2.0}, b[1]], KEYS, 1e-9)  # and of integer type
+    assert reporting.compare(a, b[:1], KEYS, 1e-9) == ["('mall',): missing in the reference"]
 
 
 def wait_not_running(api, timeout: float = 600) -> dict:
@@ -102,7 +103,7 @@ def test_refresh_then_report_equals_reference(api):
     ref = api.get("/v1/reports/main/reference").json()
     assert ref["facts"] == report["published"]["facts"]
     assert len(report["rows"]) == 10
-    assert reference.compare(report["rows"], ref["rows"], KEYS, 1e-9) == []
+    assert reporting.compare(report["rows"], ref["rows"], KEYS, 1e-9) == []
 
 
 def test_refresh_validation_and_auth(api):

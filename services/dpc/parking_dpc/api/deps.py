@@ -9,7 +9,7 @@ from fastapi import Request
 
 from parking_common.problems import Problem
 
-from . import config
+from .. import config
 
 
 async def require_token(request: Request) -> None:

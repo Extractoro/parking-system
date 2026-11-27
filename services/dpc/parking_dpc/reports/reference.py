@@ -5,18 +5,15 @@ row into a dict garage_id -> [count, sum_minutes, sum_amount] of Python int (exa
 average is sum / count, computed once per garage. The names come from the reference table. Spark and
 this module share only the input files: no SQL engine, no join, no grouping operator.
 
-compare() matches two row lists by keys: counts and sums must be equal, floats within a tolerance.
+The comparison of a report with the reference is domain/report.py (compare).
 """
 
-import math
 from pathlib import Path
 from typing import Any
 
 import pyarrow.dataset as ds
 
 BATCH_ROWS = 262_144
-INT_FIELDS = ("sessions", "total_minutes", "revenue_minor")
-FLOAT_FIELDS = ("avg_minutes",)
 
 
 def compute(facts: str | Path, dim: str | Path) -> list[dict[str, Any]]:
@@ -61,31 +58,3 @@ def signature(path: str | Path) -> tuple[tuple[str, int, int], ...]:
     root = Path(path)
     files = [root] if root.is_file() else sorted(p for p in root.rglob("*") if p.is_file())
     return tuple((str(p), p.stat().st_size, p.stat().st_mtime_ns) for p in files)
-
-
-def compare(
-    report: list[dict[str, Any]], reference: list[dict[str, Any]], keys: list[str], tolerance: float
-) -> list[str]:
-    """Differences by keys (empty list = the report equals the reference)."""
-    problems: list[str] = []
-    left = {tuple(r[k] for k in keys): r for r in report}
-    right = {tuple(r[k] for k in keys): r for r in reference}
-    if len(left) != len(report) or len(right) != len(reference):
-        problems.append("duplicate keys")
-    for key in sorted(set(left) | set(right)):
-        if key not in left:
-            problems.append(f"{key}: missing in the report")
-            continue
-        if key not in right:
-            problems.append(f"{key}: missing in the reference")
-            continue
-        a, b = left[key], right[key]
-        for field in sorted(set(a) | set(b)):
-            x, y = a.get(field), b.get(field)
-            if type(x) is float and type(y) is float:  # averages: within the tolerance
-                ok = math.isclose(x, y, rel_tol=tolerance, abs_tol=tolerance)
-            else:  # keys, names, counts and sums: the same value of the same type
-                ok = x == y and type(x) is type(y)
-            if not ok:
-                problems.append(f"{key}.{field}: report {x!r} != reference {y!r}")
-    return problems

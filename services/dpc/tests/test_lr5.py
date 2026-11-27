@@ -13,7 +13,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from parking_dpc import panel_batch as panel
+from parking_dpc.domain import panel
 
 CONTROL = ROOT / "tools" / "generator" / "control"
 
