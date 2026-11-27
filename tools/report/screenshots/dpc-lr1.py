@@ -15,10 +15,8 @@ Writes docs/reports/img/dpc-lr1-*.png:
              30-second overload (60 clients, the same load as experiment O1.2, without restarting api).
 """
 
-import asyncio
 import os
-import sys
-import threading
+import subprocess
 import time
 import uuid
 from datetime import UTC, datetime
@@ -29,8 +27,6 @@ import httpx
 from playwright.sync_api import Page, expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT / "experiments"))
-from dpc_lr1_overload import load  # noqa: E402
 
 CLIENT = os.environ.get("CLIENT_URL", "http://localhost:5173")
 WEB = os.environ.get("WEB_BASE", "http://localhost:8080")
@@ -87,13 +83,10 @@ def barrier_shots(page: Page) -> None:
 
 
 def grafana_shot(page: Page) -> None:
-    print("overload 30 s, 60 clients ...", flush=True)
-    res: list = []  # Playwright's sync API owns the loop of this thread: the load runs in its own thread
-    t = threading.Thread(target=lambda: res.append(asyncio.run(load(60, 30))))
-    t.start()
-    t.join()
-    statuses, _, accepted, wall = res[0]
-    print(f"  {dict(statuses)} in {wall:.1f} s", flush=True)
+    print("overload: experiments/run.sh dpc-lr1-overload (tools/load.py, 6000 entries, 60 senders) ...", flush=True)
+    run = subprocess.run(["bash", "experiments/run.sh", "dpc-lr1-overload"], cwd=ROOT, capture_output=True,
+                         text=True, encoding="utf-8", check=False)
+    print("  " + next((line for line in run.stdout.splitlines() if line.startswith("statuses")), "no statuses"))
     time.sleep(12)  # the last scrapes of Prometheus
     page.set_viewport_size({"width": 1000, "height": 900})
     page.goto(f"{GRAFANA}/d/dpc-project/dpc-project?orgId=1&from=now-3m&to=now&kiosk")
