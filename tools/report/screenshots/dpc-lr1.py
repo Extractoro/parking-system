@@ -1,7 +1,7 @@
 """Fragments of the DPC lab 1 report: the Barrier page of the client and a Grafana panel.
 
 Needs the stand (docker compose up -d nginx api; docker compose --profile observability up -d
-prometheus grafana) and the client (npm --prefix web/client run dev, :5173). Uses the installed
+prometheus grafana) and the client (npm --prefix client run dev, :5173). Uses the installed
 Microsoft Edge (channel "msedge"):
 
     uv run --no-project --python 3.13 --with playwright --with httpx --with aiohttp --with tzdata python tools/report/screenshots/dpc-lr1.py

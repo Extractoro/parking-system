@@ -2,7 +2,7 @@
 the EV badge.
 
 Needs the stand after step 5 of lab 6 (migrations 012-015, 905; the flag ev-booking on) and the client
-(npm --prefix web/client run dev, :5173). Uses the installed Microsoft Edge (channel "msedge"):
+(npm --prefix client run dev, :5173). Uses the installed Microsoft Edge (channel "msedge"):
 
     uv run --no-project --python 3.13 --with playwright --with httpx --with pillow python tools/report/screenshots/web-lr6.py
 

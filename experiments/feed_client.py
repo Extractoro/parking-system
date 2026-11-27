@@ -1,5 +1,5 @@
 """A script client of the notification feed (Web lab 5): the same algorithm as the browser client
-(web/client/src/notifications.ts), used by the experiments of experiments/web_lr5.py.
+(client/src/notifications.ts), used by the experiments of experiments/web_lr5.py.
 
 One session of the client:
   1. POST /v1/ws-tickets -> ticket; connect {ws}/v1/ws?ticket=... with Origin; the first frame is hello;

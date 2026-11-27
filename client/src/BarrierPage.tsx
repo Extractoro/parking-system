@@ -43,7 +43,7 @@ function DpcProblem({ error }: { error: unknown }) {
     'garage-not-found': ['Unknown garage', 'Pick a garage from the list.'],
     'event-id-reused': ['Event id already used', 'This event id belongs to another event.'],
     'invalid-request': ['Check the form', 'Some fields are filled in incorrectly.'],
-    unauthorized: ['Wrong API token', 'Set VITE_DPC_TOKEN in web/client/.env.local.'],
+    unauthorized: ['Wrong API token', 'Set VITE_DPC_TOKEN in client/.env.local.'],
   }
   const [title, detail] = text[slug ?? ''] ?? [e?.problem.title ?? 'Something went wrong', e?.problem.detail ?? String(error)]
   return (

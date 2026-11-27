@@ -47,7 +47,7 @@ function Problem({ error }: { error: unknown }) {
     'report-running': ['A report is already running', 'Wait for it to finish: the page shows its state.'],
     'runner-unavailable': ['Spark is not running', 'Start it with docker compose up -d spark-master spark-worker-1 spark-worker-2 spark-runner.'],
     'no-data': ['No data set', 'Generate it with docker compose run --rm generator.'],
-    unauthorized: ['Wrong API token', 'Set VITE_DPC_TOKEN in web/client/.env.local.'],
+    unauthorized: ['Wrong API token', 'Set VITE_DPC_TOKEN in client/.env.local.'],
   }
   const [title, detail] = text[slug ?? ''] ?? [e?.problem.title ?? 'Something went wrong', e?.problem.detail ?? String(error)]
   return (

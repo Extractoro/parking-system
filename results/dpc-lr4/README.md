@@ -38,7 +38,7 @@ UTC за 300 днів 2026 р. з денними годинами, `minutes` - �
 
 ## Задача (О4.2)
 
-`dpc/spark/jobs/report.py`: `history.select(garage_id, minutes, amount_minor)` → `join(garages.select(garage_id, name))`
+`services/analytics/jobs/report.py`: `history.select(garage_id, minutes, amount_minor)` → `join(garages.select(garage_id, name))`
 → `groupBy(garage_id, name)`: `sessions = count`, `total_minutes = sum(minutes)`, `revenue_minor = sum(amount_minor)`
 (усе `bigint`), `avg_minutes = total_minutes / sessions` (одне ділення цілих сум, не середнє середніх). На драйвер
 збираються лише 10 агрегованих рядків. Довідник малий, тому типово Spark розсилає його (BroadcastHashJoin) і факти

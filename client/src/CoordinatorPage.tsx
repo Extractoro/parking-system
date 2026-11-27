@@ -44,7 +44,7 @@ function Problem({ error }: { error: unknown }) {
   const slug = (e?.problem.type ?? '').split('/').pop()
   const text: Record<string, [string, string]> = {
     'etcd-unavailable': ['etcd is not running', 'Start it with docker compose up -d etcd.'],
-    unauthorized: ['Wrong API token', 'Set VITE_DPC_TOKEN in web/client/.env.local.'],
+    unauthorized: ['Wrong API token', 'Set VITE_DPC_TOKEN in client/.env.local.'],
   }
   const [title, detail] = text[slug ?? ''] ?? [e?.problem.title ?? 'Something went wrong', e?.problem.detail ?? String(error)]
   return (

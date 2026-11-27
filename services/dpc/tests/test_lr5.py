@@ -87,10 +87,10 @@ def test_panel_requires_token(api):
 
 
 def stream_sql(name: str) -> str:
-    """A SQL constant of dpc/spark/jobs/stream.py (read without importing pyspark): the test runs the real text."""
+    """A SQL constant of services/analytics/jobs/stream.py (read without importing pyspark): the test runs the real text."""
     import ast
 
-    tree = ast.parse((ROOT / "dpc" / "spark" / "jobs" / "stream.py").read_text(encoding="utf-8"))
+    tree = ast.parse((ROOT / "services" / "analytics" / "jobs" / "stream.py").read_text(encoding="utf-8"))
     return next(n.value.value for n in tree.body if isinstance(n, ast.Assign) and n.targets[0].id == name)
 
 

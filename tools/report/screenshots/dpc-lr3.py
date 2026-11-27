@@ -10,7 +10,7 @@ grafana  right after `experiments/dpc_lr3.py inflight` (profile observability: p
 ray      right after `experiments/dpc_lr3.py fault`: the task table of the Ray Dashboard (:8265), the job of the
          api, the attempts of process_entry (the attempt 0 FAILED after fault.hit, the attempt 1 FINISHED).
          Writes docs/reports/img/dpc-lr3-ray.png.
-garage   the client (npm --prefix web/client run dev, :5173): the garage card of dpc-race after the fault
+garage   the client (npm --prefix client run dev, :5173): the garage card of dpc-race after the fault
          experiment (occupied = inside, invariant holds, execution Ray). Writes docs/reports/img/dpc-lr3-garage.png.
 """
 

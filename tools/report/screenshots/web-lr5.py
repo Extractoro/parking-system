@@ -1,7 +1,7 @@
 """Client screenshots of the Web lab 5 report: fragments of the header with the notification list.
 
 Needs the stand of lab 5 (docker compose up -d nginx publisher worker gateway-a gateway-b) and the client
-(npm --prefix web/client run dev, :5173). Uses the installed Microsoft Edge (channel "msedge"):
+(npm --prefix client run dev, :5173). Uses the installed Microsoft Edge (channel "msedge"):
 
     uv run --no-project --python 3.13 --with playwright --with httpx --with pillow python tools/report/screenshots/web-lr5.py
 

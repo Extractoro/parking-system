@@ -4,6 +4,7 @@
 #   uv run --only-group test pytest services/web/tests services/dpc/tests   # tests against the running stand
 [tool.uv.workspace]
 members = ["services/common", "services/web", "services/dpc"]
+exclude = ["services/coordinator", "services/analytics", "services/external-sim"]
 
 [dependency-groups]
 # The tests talk to the running stand over HTTP and SQL; they import only pure modules of the packages

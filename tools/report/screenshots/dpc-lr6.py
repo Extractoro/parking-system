@@ -1,4 +1,4 @@
-"""Fragments of the DPC lab 6 report: the Coordinator page of the client (npm --prefix web/client run dev, :5173).
+"""Fragments of the DPC lab 6 report: the Coordinator page of the client (npm --prefix client run dev, :5173).
 
 Uses the installed Microsoft Edge (channel "msedge"); the stand runs api, etcd, coordinator-a, coordinator-b:
 

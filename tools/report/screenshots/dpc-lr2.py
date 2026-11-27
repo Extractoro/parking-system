@@ -1,6 +1,6 @@
 """Fragment of the DPC lab 2 report: the Compute page of the client after "Compare 1/2/4".
 
-Needs the api (docker compose up -d api) and the client (npm --prefix web/client run dev, :5173).
+Needs the api (docker compose up -d api) and the client (npm --prefix client run dev, :5173).
 Uses the installed Microsoft Edge (channel "msedge"):
 
     uv run --no-project --python 3.13 --with playwright python tools/report/screenshots/dpc-lr2.py

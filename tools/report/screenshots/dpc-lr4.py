@@ -6,7 +6,7 @@ Uses the installed Microsoft Edge (channel "msedge"); the Spark UI pictures come
 
     uv run --no-project --python 3.13 --with playwright python tools/report/screenshots/dpc-lr4.py report|stages|executor
 
-report    the client (npm --prefix web/client run dev, :5173), page Report after a refresh of the small set: the table
+report    the client (npm --prefix client run dev, :5173), page Report after a refresh of the small set: the table
           of the published report with the badge "Matches the reference". Writes docs/reports/img/dpc-lr4-report.png.
 stages    the first run of each variant of results/dpc-lr4/skew.json: the "Summary Metrics" table (task duration,
           shuffle read: min, 25th percentile, median, 75th percentile, max) of the join stage.

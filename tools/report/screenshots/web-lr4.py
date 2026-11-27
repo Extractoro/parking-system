@@ -2,7 +2,7 @@
 
 Needs the stand of lab 4 (docker compose up -d nginx publisher worker relay external-sim api), Kafka UI
 (docker compose --profile observability up -d kafka-ui, :8085) and the client
-(npm --prefix web/client run dev, :5173). Uses the installed Microsoft Edge (channel "msedge"):
+(npm --prefix client run dev, :5173). Uses the installed Microsoft Edge (channel "msedge"):
 
     uv run --no-project --python 3.13 --with playwright --with httpx --with tzdata python tools/report/screenshots/web-lr4.py
 

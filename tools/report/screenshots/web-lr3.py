@@ -1,6 +1,6 @@
 """Client screenshots of the Web lab 3 report: fragments of pages, not whole screens.
 
-Needs the stand (docker compose up -d nginx), the client (npm --prefix web/client run dev, :5173) and the
+Needs the stand (docker compose up -d nginx), the client (npm --prefix client run dev, :5173) and the
 page of another site on :8082 (python -m http.server 8082 --bind 127.0.0.1 --directory tools/evil-origin).
 Uses the installed Microsoft Edge (channel "msedge"):
 

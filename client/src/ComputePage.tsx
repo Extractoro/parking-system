@@ -33,7 +33,7 @@ function ComputeProblem({ error }: { error: unknown }) {
   const text: Record<string, [string, string]> = {
     'compute-busy': ['Another computation is running', 'Only one computation runs at a time. Try again in a moment.'],
     'invalid-request': ['Check the parameters', 'a < b within 0-14, n from 1 to 10^9, Simpson needs an even n.'],
-    unauthorized: ['Wrong API token', 'Set VITE_DPC_TOKEN in web/client/.env.local.'],
+    unauthorized: ['Wrong API token', 'Set VITE_DPC_TOKEN in client/.env.local.'],
   }
   const [title, detail] = text[slug ?? ''] ?? [e?.problem.title ?? 'Something went wrong', e?.problem.detail ?? String(error)]
   return (

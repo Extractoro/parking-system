@@ -80,7 +80,7 @@ RETURNING t.user_id, t.session_token_hash, s.expires_at
 `last_applied`». Час `created_at` для курсора не годиться: це початок транзакції, і в досліді 50 паралельних
 15 пар мали більшу позицію з ранішим `created_at`.
 
-Алгоритм клієнта (браузер `web/client/src/feed.ts`, скрипт `experiments/feed_client.py`):
+Алгоритм клієнта (браузер `client/src/feed.ts`, скрипт `experiments/feed_client.py`):
 
 ```mermaid
 flowchart TD

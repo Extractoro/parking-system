@@ -8,11 +8,11 @@ ENV UV_COMPILE_BYTECODE=1 \
 
 WORKDIR /sim
 
-COPY pyproject.toml uv.lock ./
+COPY services/external-sim/pyproject.toml services/external-sim/uv.lock ./
 
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev
 
-COPY app.py ./
+COPY services/external-sim/app.py ./
 
 EXPOSE 8000
 

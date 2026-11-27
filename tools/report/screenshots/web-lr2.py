@@ -1,6 +1,6 @@
 """Client screenshots of the Web lab 2 report: fragments of pages, not whole screens.
 
-Needs the stand (docker compose up -d nginx) and the client (npm --prefix web/client run dev, :5173).
+Needs the stand (docker compose up -d nginx) and the client (npm --prefix client run dev, :5173).
 Uses the installed Microsoft Edge (channel "msedge"), so no browser download is needed:
 
     uv run --no-project --python 3.13 --with playwright --with httpx --with tzdata python tools/report/screenshots/web-lr2.py

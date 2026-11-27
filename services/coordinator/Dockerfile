@@ -3,7 +3,7 @@ ENV PYTHONUNBUFFERED=1
 
 WORKDIR /coordinator
 
-COPY *.py ./
+COPY services/coordinator/*.py ./
 
 RUN mkdir -p /faults
 

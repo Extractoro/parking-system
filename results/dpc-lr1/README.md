@@ -34,11 +34,11 @@ occupied ± 1` → `entry_request` у `done`/`rejected` → COMMIT. Розпіз
 не `asyncio.Lock`, бо в ЛР3 оброблення переходить у задачі Ray в інших процесах. `CHECK (occupied >= 0
 AND occupied <= spots)` у таблиці - другий захист.
 
-**Сторінка клієнта «Barrier»** (`web/client/src/BarrierPage.tsx`, `?view=barrier`): форма події
+**Сторінка клієнта «Barrier»** (`client/src/BarrierPage.tsx`, `?view=barrier`): форма події
 (паркінг, номер, напрям, необов'язковий `booking_id`), стан останнього запиту з причиною відмови, список
 останніх запитів паркінгу (`GET /v1/entries?garage_id=`) і картка стану паркінгу (`spots`, `occupied`,
 `inside`, `reserved`, `invariant_ok`), обидва опитуються раз на секунду. Клієнт звертається до DPC api
-`:8000` з токеном `VITE_DPC_TOKEN` (`web/client/.env.local`); після 429 повторює ту саму подію (той самий
+`:8000` з токеном `VITE_DPC_TOKEN` (`client/.env.local`); після 429 повторює ту саму подію (той самий
 `event_id`) не раніше `Retry-After`.
 
 Запуск і перевірка:
