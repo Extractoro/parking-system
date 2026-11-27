@@ -168,18 +168,18 @@ uv run --only-group test pytest services/web/tests services/dpc/tests -v
 | О1.1 Модель | розділи 2 і 9 | діаграма станів, інваріанти |
 | О1.2 Схема БД | `db/migrations/001`-`003`, `900`, `901` | PK/FK, CHECK `free >= 0`, застосування з нуля |
 | О1.3 Контракт | `contracts/web.openapi.yaml` | lint - 0 помилок (`results/web-lr1/openapi-lint.txt`) |
-| О1.4 Головна операція | `services/web/parking_web/bookings.py` | 201 + `Location`; 409 без зміни годин (`test_lr1.py`) |
+| О1.4 Головна операція | `services/web/parking_web/application/bookings.py` | 201 + `Location`; 409 без зміни годин (`test_lr1.py`) |
 | О1.5 Список із курсором | `bookings.py`, `cursor.py` | 7 бронювань по 3 - без пропусків і повторів |
 | О1.6 `/health`, журнал | каркас | `results/web-lr1/log-lines.txt` |
 | О1.7 Клієнт | `web/client/` | бронювання, 409 як Problem Details |
-| Д1.1 Правило за часом | `services/web/parking_web/rules.py` | минула година → 422 (`test_rules.py`) |
+| Д1.1 Правило за часом | `services/web/parking_web/domain/rules.py` | минула година → 422 (`test_rules.py`) |
 
 ### Web ЛР2. Конкуренція та повторення запитів
 
 | Пункт | Де реалізовано | Перевірка та свідчення |
 |---|---|---|
 | О2.1 Інваріант | `bookings.py` (`_reserve_hours`): `FOR UPDATE` годин у порядку | «Останнє місце», 10×20 запитів: захист - 0 перевищень, без захисту - 34 години понад місця |
-| О2.2 Ідемпотентність | `services/web/parking_web/idempotency.py`, `db/migrations/004` | повтор → той самий `id`; інше тіло → 422; два одночасні → одне бронювання |
+| О2.2 Ідемпотентність | `services/web/parking_web/application/idempotency.py`, `db/migrations/004` | повтор → той самий `id`; інше тіло → 422; два одночасні → одне бронювання |
 | О2.3 Втрачена відповідь | `fault("after_commit_before_response")` | app-a без відповіді, повтор на app-b → той самий `id`, `free` змінено один раз |
 | О2.4 Повтори в клієнті | `web/client/src/retry.ts` | після мережевої помилки одне бронювання |
 | Д2.4 Умовна зміна | `PATCH` + `ETag`/`If-Match` | 428, 200, 412 (`test_lr2.py::test_7`) |
@@ -192,7 +192,7 @@ uv run --only-group test pytest services/web/tests services/dpc/tests -v
 
 | Пункт | Де реалізовано | Перевірка та свідчення |
 |---|---|---|
-| О3.1 Вхід | `services/web/parking_web/auth.py`, `db/migrations/006` | токен з app-a діє на app-b; після виходу 401 на обох; невідомий логін і неправильний пароль - однакові |
+| О3.1 Вхід | `services/web/parking_web/application/auth.py`, `db/migrations/006` | токен з app-a діє на app-b; після виходу 401 на обох; невідомий логін і неправильний пароль - однакові |
 | О3.2 Доступ до об'єктів | власник у кожному SQL; `POST /v1/levels/{id}/close` лише `staff` | чуже бронювання → 404 як неіснуюче; user → 403 |
 | О3.3 Браузерні запити | CORS рівно `CLIENT_ORIGIN`, `tools/evil-origin/` | сторонній сайт не читає відповідь, форма → 401 |
 | О3.4 Клієнт | `LoginPage.tsx`, `AccessPage.tsx` | вхід, 404 на чуже, закриття рівня персоналом |
@@ -243,7 +243,7 @@ sequenceDiagram
 
 | Пункт | Де реалізовано | Перевірка та свідчення |
 |---|---|---|
-| О4.1 Асинхронна операція | `services/web/parking_web/operations.py`, `db/migrations/007` | 202 + `Location` + `Retry-After`; повтор ключа - та сама операція |
+| О4.1 Асинхронна операція | `services/web/parking_web/application/operations.py`, `db/migrations/007` | 202 + `Location` + `Retry-After`; повтор ключа - та сама операція |
 | О4.2 Outbox | `events.py`, `publisher.py` | події в транзакції операції, усі опубліковані |
 | О4.3 Обробник | `worker.py`, `retrying.py` | `pending → running → succeeded`, ефект 1, сповіщення 1 |
 | О4.4 Відмови | `fault("publisher_before_send")`, `fault("after_external_before_commit")` | після перезапуску - один ефект, одне сповіщення |
@@ -674,11 +674,11 @@ uv run experiments/dpc_lr6.py unfenced     # без захисту: FENCING=off 
 | FastAPI, psycopg | HTTP і PostgreSQL | `services/web/`, `services/dpc/` |
 | aiokafka | публікація й читання подій | `publisher.py`, `worker.py`, `relay.py`, `gateway.py` |
 | websockets | клієнт-скрипт дослідів і тестів ЛР5 | `experiments/feed_client.py`, `test_lr5.py` |
-| argon2-cffi | хеш пароля | `services/web/parking_web/auth.py` |
+| argon2-cffi | хеш пароля | `services/web/parking_web/application/auth.py` |
 | numpy, multiprocessing | обчислення блоками, пул процесів | `services/dpc/parking_dpc/integrate.py` |
 | PySpark, pyarrow | пакетний звіт; еталон і генератор Parquet | `dpc/spark/jobs/report.py`, `services/dpc/parking_dpc/reference.py`, `tools/generator/` |
 | React, Vite | клієнт | `web/client/` |
-| flagd (OFREP) | прапорець функції `ev-booking` (Web ЛР6) | сервіс `flags`, `infra/flags/flags.json`, `services/web/parking_web/flags.py` |
+| flagd (OFREP) | прапорець функції `ev-booking` (Web ЛР6) | сервіс `flags`, `infra/flags/flags.json`, `services/web/parking_web/application/flags.py` |
 | py-spy, matplotlib | профіль і рисунки дослідів | `experiments/` |
 
 Каркаси курсів: `a-kovt/web-interactions-course`, `a-kovt/distributed-parallel-computing-course` (MIT).

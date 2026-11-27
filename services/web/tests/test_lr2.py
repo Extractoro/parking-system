@@ -258,7 +258,7 @@ def test_11_cleanup_deletes_expired_keys_only(db, fresh_user):
             (fresh_user, key),
         )
     run = subprocess.run(
-        ["docker", "compose", "exec", "-T", "publisher", "python", "-m", "parking_web.publisher", "--cleanup-once"],
+        ["docker", "compose", "exec", "-T", "publisher", "python", "-m", "parking_web.messaging.publisher", "--cleanup-once"],
         cwd=ROOT, capture_output=True, text=True, timeout=60,
     )
     assert run.returncode == 0, run.stderr

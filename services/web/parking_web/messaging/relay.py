@@ -1,4 +1,4 @@
-"""Relay Web -> DPC (joint project), a separate process: `python -m parking_web.relay` (service relay, GROUP_ID=relay).
+"""Relay Web -> DPC (joint project), a separate process: `python -m parking_web.messaging.relay` (service relay, GROUP_ID=relay).
 
 Reads domain-events in the group `relay`; for entry.opened sends the entry to the DPC api:
   POST {DPC_URL}/v1/entries, Authorization: Bearer DPC_TOKEN, Idempotency-Key: <operation id>
@@ -20,7 +20,9 @@ import httpx
 
 from parking_common.jsonlog import log
 
-from . import background, config, events
+from .. import config
+from ..domain import events
+from . import background
 from .retrying import Stopping, consume_until_stopped, decode, pause_s, sleep_or_stop
 
 

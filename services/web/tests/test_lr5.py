@@ -189,7 +189,7 @@ def test_6_parallel_notifications_get_positions_without_gaps(db, level):
 def test_7_ending_soon_is_added_once(api, db, level):
     user = make_user(db)
     b = book(api, user, level, now=True)  # ends at the next full hour, within 60 minutes
-    cmd = ["docker", "compose", "exec", "-T", "worker", "python", "-m", "parking_web.worker", "--ending-once", "60"]
+    cmd = ["docker", "compose", "exec", "-T", "worker", "python", "-m", "parking_web.messaging.worker", "--ending-once", "60"]
     env = {**os.environ, "MSYS_NO_PATHCONV": "1"}
     for _ in range(2):
         subprocess.run(cmd, check=True, capture_output=True, env=env, timeout=60)

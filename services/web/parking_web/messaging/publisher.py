@@ -1,4 +1,4 @@
-"""Outbox publisher (O4.2), a separate process: `python -m parking_web.publisher` (service publisher).
+"""Outbox publisher (O4.2), a separate process: `python -m parking_web.messaging.publisher` (service publisher).
 
 Outbox loop, one transaction per batch:
   SELECT ... FROM outbox WHERE published_at IS NULL ORDER BY seq LIMIT OUTBOX_BATCH FOR UPDATE SKIP LOCKED
@@ -9,7 +9,7 @@ event id (at least once; the consumers deduplicate by (consumer, event id)). SKI
 publisher take other rows instead of waiting. An empty batch waits OUTBOX_IDLE_S (200 ms).
 
 Also here: the cleanup of expired idempotency keys, login sessions (lab 3) and WebSocket tickets (lab 5), once per
-IDEMPOTENCY_CLEANUP_S seconds, in batches of IDEMPOTENCY_CLEANUP_BATCH rows. `python -m parking_web.publisher --cleanup-once` runs one
+IDEMPOTENCY_CLEANUP_S seconds, in batches of IDEMPOTENCY_CLEANUP_BATCH rows. `python -m parking_web.messaging.publisher --cleanup-once` runs one
 pass and exits (used by the tests).
 """
 
@@ -23,18 +23,17 @@ from parking_common import db
 from parking_common.faults import fault
 from parking_common.jsonlog import log
 
-from . import background, broker, config, events, idempotency, tickets, users
+from .. import config
+from ..application import auth, idempotency, tickets
+from ..domain import events
+from ..repo import outbox
+from . import background, broker
 
 
 async def publish_batch(producer) -> int:
     """One batch in one transaction; returns the number of rows published."""
     async with db.connection() as conn, conn.transaction():
-        cur = await conn.execute(
-            """SELECT id, topic, msg_key, type, payload FROM outbox
-               WHERE published_at IS NULL ORDER BY seq LIMIT %s FOR UPDATE SKIP LOCKED""",
-            (config.OUTBOX_BATCH,),
-        )
-        rows = await cur.fetchall()
+        rows = await outbox.lock_unpublished(conn, config.OUTBOX_BATCH)
         if not rows:
             return 0
         fault("publisher_before_send")  # the events are stored, none is sent yet
@@ -42,7 +41,7 @@ async def publish_batch(producer) -> int:
         for r in rows:
             await broker.send(producer, r["topic"], r["msg_key"], r["payload"],
                               headers={"content-type": events.CONTENT_TYPE, "ce_type": r["type"], "ce_id": r["id"]})
-        await conn.execute("UPDATE outbox SET published_at = now() WHERE id = ANY(%s)", ([r["id"] for r in rows],))
+        await outbox.mark_published(conn, [r["id"] for r in rows])
     for r in rows:
         log("outbox.published", event_id=r["id"], type=r["type"], key=r["msg_key"], topic=r["topic"])
     return len(rows)
@@ -80,7 +79,7 @@ async def cleanup_loop(stop: asyncio.Event) -> None:
             deleted = await idempotency.cleanup_expired(config.IDEMPOTENCY_CLEANUP_BATCH)
             if deleted:
                 log("idempotency.cleanup", deleted=deleted)
-            sessions = await users.cleanup_expired_sessions(config.IDEMPOTENCY_CLEANUP_BATCH)
+            sessions = await auth.cleanup_expired_sessions(config.IDEMPOTENCY_CLEANUP_BATCH)
             if sessions:
                 log("session.cleanup", deleted=sessions)
             expired = await tickets.cleanup_expired(config.IDEMPOTENCY_CLEANUP_BATCH)
@@ -107,7 +106,7 @@ async def cleanup_once() -> None:
     try:
         deleted = await idempotency.cleanup_expired(config.IDEMPOTENCY_CLEANUP_BATCH)
         log("idempotency.cleanup", deleted=deleted)
-        sessions = await users.cleanup_expired_sessions(config.IDEMPOTENCY_CLEANUP_BATCH)
+        sessions = await auth.cleanup_expired_sessions(config.IDEMPOTENCY_CLEANUP_BATCH)
         log("session.cleanup", deleted=sessions)
     finally:
         await db.close_pool()

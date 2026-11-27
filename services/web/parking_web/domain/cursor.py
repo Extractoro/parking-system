@@ -9,16 +9,17 @@ import binascii
 import json
 from datetime import datetime
 
-from parking_common.problems import Problem
-
 
 def encode(created_at: datetime, row_id: str) -> str:
     raw = json.dumps({"t": created_at.isoformat(), "id": row_id}, separators=(",", ":")).encode()
     return base64.urlsafe_b64encode(raw).decode().rstrip("=")
 
 
+class InvalidCursor(ValueError):
+    """The cursor is damaged (bad base64, bad JSON, missing fields, naive time); the API answers 400."""
+
+
 def decode(cursor: str) -> tuple[datetime, str]:
-    """Any damage (bad base64, bad JSON, missing fields, naive time) -> 400."""
     try:
         padded = cursor + "=" * (-len(cursor) % 4)
         data = json.loads(base64.urlsafe_b64decode(padded.encode()))
@@ -28,4 +29,4 @@ def decode(cursor: str) -> tuple[datetime, str]:
             raise ValueError("incomplete cursor")
         return moment, row_id
     except (binascii.Error, UnicodeDecodeError, ValueError, KeyError, TypeError):
-        raise Problem(400, "invalid-cursor", "Invalid cursor", "Use next_cursor of the previous page as is") from None
+        raise InvalidCursor(cursor) from None

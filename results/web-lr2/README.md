@@ -82,7 +82,7 @@ publisher), кожен дослід бере власні випадкові м�
 
 ## Керована відмова й межі гарантій
 
-Керована відмова `after_commit_before_response`: місце - `services/web/parking_web/idempotency.py`, функція
+Керована відмова `after_commit_before_response`: місце - `services/web/parking_web/application/idempotency.py`, функція
 `execute`, одразу після виходу з транзакції (бронювання й ключ зафіксовано, відповідь ще не віддано).
 
 ```sh

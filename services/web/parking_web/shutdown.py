@@ -1,6 +1,6 @@
 """Graceful shutdown (Web lab 6, O6.3) of app-a/app-b and of the gateways, installed from their lifespan.
 
-The processes stay `uvicorn parking_web.main:app` / `uvicorn parking_web.gateway:app ... --timeout-graceful-shutdown 25`,
+The processes stay `uvicorn parking_web.main:app` / `uvicorn parking_web.gateway.app:app ... --timeout-graceful-shutdown 25`,
 so compose.yaml starts version N (tag web-lr5) and N+1 with the same command. uvicorn sets its SIGTERM
 handler before the lifespan starts; `install` puts this one in front of it:
 

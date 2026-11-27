@@ -1,4 +1,4 @@
-"""WebSocket gateway (lab 5): `uvicorn parking_web.gateway:app --host 0.0.0.0 --port 8000`.
+"""WebSocket gateway (lab 5): `uvicorn parking_web.gateway.app:app --host 0.0.0.0 --port 8000`.
 
 Two instances run (gateway-a, gateway-b) behind nginx `location = /v1/ws`; each is also published
 directly (:8091, :8092).
@@ -40,8 +40,11 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from parking_common import db, lifecycle, problems
 from parking_common.jsonlog import log
 
-from . import broker, config, events, metrics, middleware, service, shutdown
-from .users import token_hash
+from .. import config, middleware, shutdown
+from ..api import service
+from ..application import tickets
+from ..domain import events
+from ..messaging import broker
 
 POLICY_VIOLATION = 1008
 SERVICE_RESTART = 1012
@@ -170,21 +173,6 @@ app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None
 middleware.install(app)
 problems.install(app)
 app.include_router(service.router)
-app.include_router(metrics.router)
-
-
-async def redeem(ticket: str) -> dict | None:
-    """The user, the session and its end for a valid unused ticket of a live session; marks it used."""
-    async with db.connection() as conn, conn.transaction():
-        cur = await conn.execute(
-            """UPDATE ws_ticket t SET used_at = now()
-               FROM session s
-               WHERE t.ticket_hash = %s AND t.used_at IS NULL AND t.expires_at > now()
-                 AND s.token_hash = t.session_token_hash AND s.expires_at > now()
-               RETURNING t.user_id, t.session_token_hash, s.expires_at AS session_expires_at""",
-            (token_hash(ticket),),
-        )
-        return await cur.fetchone()
 
 
 async def _refuse(socket: WebSocket, reason: str) -> None:
@@ -204,7 +192,7 @@ async def notifications(socket: WebSocket) -> None:
     if not ticket or len(ticket) > 128:
         return await _refuse(socket, "no-ticket")
     try:
-        row = await redeem(ticket)
+        row = await tickets.redeem(ticket)
     except Exception as exc:  # noqa: BLE001 - database down: refuse, the client retries with a new ticket
         log("ws.redeem_failed", error=type(exc).__name__)
         row = None

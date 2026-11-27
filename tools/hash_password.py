@@ -2,7 +2,7 @@
 # requires-python = ">=3.11"
 # dependencies = ["argon2-cffi>=25.1"]
 # ///
-"""Print the argon2id hash of a password, the same format the Web server checks (services/web/parking_web/auth.py).
+"""Print the argon2id hash of a password, the same format the Web server checks (services/web/parking_web/application/auth.py).
 
     uv run tools/hash_password.py user1-pass            # one hash
     uv run tools/hash_password.py user1-pass user2-pass # one line per password

@@ -380,7 +380,7 @@ async def exp_ending() -> None:
             b = await book(http, garage, token, now=True)
         say("booking of the current hour", b["id"][:8], "ends", b["to_hour"])
         for _ in range(2):
-            sh("docker compose exec -T worker python -m parking_web.worker --ending-once 60")
+            sh("docker compose exec -T worker python -m parking_web.messaging.worker --ending-once 60")
     finally:
         garage.close()
     for r in feed_rows(user):

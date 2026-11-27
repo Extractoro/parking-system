@@ -234,7 +234,7 @@ def test_12_cleanup_deletes_expired_sessions_only(db):
     old, live = make_user(db), make_user(db)
     expire(db, old.token)
     run = subprocess.run(
-        ["docker", "compose", "exec", "-T", "publisher", "python", "-m", "parking_web.publisher", "--cleanup-once"],
+        ["docker", "compose", "exec", "-T", "publisher", "python", "-m", "parking_web.messaging.publisher", "--cleanup-once"],
         cwd=ROOT, capture_output=True, text=True, timeout=60,
     )
     assert run.returncode == 0, run.stderr

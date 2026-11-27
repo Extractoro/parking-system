@@ -12,7 +12,7 @@ from collections.abc import Awaitable, Callable
 from aiokafka import AIOKafkaConsumer, AIOKafkaProducer
 from aiokafka.structs import ConsumerRecord
 
-from . import config
+from .. import config
 
 
 async def start_producer() -> AIOKafkaProducer:

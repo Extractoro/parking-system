@@ -13,7 +13,8 @@ from aiokafka.structs import ConsumerRecord
 
 from parking_common.jsonlog import log
 
-from . import broker, config
+from .. import config
+from . import broker
 
 
 class Stopping(Exception):

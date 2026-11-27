@@ -272,7 +272,7 @@ services:
     command:
       - "python"
       - "-m"
-      - "parking_web.publisher"
+      - "parking_web.messaging.publisher"
     environment:
       <<: *server-env
       INSTANCE: publisher
@@ -282,7 +282,7 @@ services:
     command:
       - "python"
       - "-m"
-      - "parking_web.worker"
+      - "parking_web.messaging.worker"
     environment:
       <<: *server-env
       INSTANCE: worker
@@ -294,7 +294,7 @@ services:
     command:
       - "python"
       - "-m"
-      - "parking_web.relay"
+      - "parking_web.messaging.relay"
     environment:
       <<: *server-env
       INSTANCE: relay
@@ -306,7 +306,7 @@ services:
     <<: *server
     command:
       - "uvicorn"
-      - "parking_web.gateway:app"
+      - "parking_web.gateway.app:app"
       - "--host"
       - "0.0.0.0"
       - "--port"
@@ -326,7 +326,7 @@ services:
     <<: *server
     command:
       - "uvicorn"
-      - "parking_web.gateway:app"
+      - "parking_web.gateway.app:app"
       - "--host"
       - "0.0.0.0"
       - "--port"

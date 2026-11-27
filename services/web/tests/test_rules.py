@@ -7,7 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # services/web, for `parking_web.rules`
 
-from parking_web.rules import booking_start_error, can_enter, current_hour  # noqa: E402
+from parking_web.domain.rules import booking_start_error, can_enter, current_hour  # noqa: E402
 
 KYIV_SUMMER = timezone(timedelta(hours=3))
 NOW = datetime(2027, 6, 15, 18, 40, 15, tzinfo=KYIV_SUMMER)  # 18:40:15 local = 15:40:15 UTC

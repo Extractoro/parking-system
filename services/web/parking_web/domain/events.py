@@ -1,7 +1,7 @@
-"""Domain events of C09 in the CloudEvents 1.0 envelope (structured mode, JSON) and the outbox writer.
+"""Domain events of C09 in the CloudEvents 1.0 envelope (structured mode, JSON): types and the envelope.
 
 An event is written to the table `outbox` in the transaction that changes the domain state; the
-HTTP handlers never talk to the broker. The publisher (app/publisher.py) sends the stored envelope as
+HTTP handlers never talk to the broker (messaging/outbox.py). The publisher (messaging/publisher.py) sends the stored envelope as
 it is, so a repeated send keeps the event id, and the handlers deduplicate by that id.
 
 Envelope: specversion "1.0", id (uuid), source "parking-web", type, subject (entity id = message key),
@@ -18,9 +18,6 @@ entity_id / entity_version: a notification is not a versioned entity).
 import uuid
 from datetime import UTC, datetime
 from typing import Any
-
-from psycopg import AsyncConnection
-from psycopg.types.json import Jsonb
 
 SOURCE = "parking-web"
 DOMAIN_TOPIC = "domain-events"
@@ -71,23 +68,3 @@ def message(type_: str, subject: str, data: dict[str, Any], now: datetime | None
 def envelope(type_: str, entity_id: str, entity_version: int, data: dict[str, Any],
              now: datetime | None = None) -> dict[str, Any]:
     return message(type_, entity_id, {"entity_id": entity_id, "entity_version": entity_version, **data}, now)
-
-
-async def store(conn: AsyncConnection, event: dict[str, Any], topic: str) -> str:
-    """Insert a ready envelope into the outbox (key = subject) inside the caller's transaction."""
-    await conn.execute(
-        "INSERT INTO outbox (id, topic, msg_key, type, payload) VALUES (%s, %s, %s, %s, %s)",
-        (event["id"], topic, event["subject"], event["type"], Jsonb(event)),
-    )
-    return event["id"]
-
-
-async def add_event(conn: AsyncConnection, type_: str, entity_id: str, entity_version: int,
-                    data: dict[str, Any], topic: str = DOMAIN_TOPIC) -> str:
-    """Store one event in the outbox inside the caller's transaction; returns the event id."""
-    return await store(conn, envelope(type_, entity_id, entity_version, data), topic)
-
-
-async def add_message(conn: AsyncConnection, type_: str, user_id: str, data: dict[str, Any]) -> str:
-    """A message of the topic notifications (key = user id) in the outbox, inside the caller's transaction."""
-    return await store(conn, message(type_, user_id, data), NOTIFICATIONS_TOPIC)

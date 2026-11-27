@@ -3,15 +3,16 @@
 Your work goes into new modules that you include below. Where each lab plugs in:
   TODO (O1.4, O1.5) routers of your topic: the main operation and the list with a cursor
   TODO (O2.1-O2.3)  invariant under concurrency, idempotency keys, fault("after_commit_before_response")
-  O3.1-O3.3         login and logout (auth.py, users.py), owner in SQL (bookings.py), staff function
-                    (catalog.py: close/open a level), CORS for CLIENT_ORIGIN (below)
-  O4.1-O4.4         long operation (operations.py: POST /v1/bookings/{id}/entries, GET /v1/operations/{op}),
-                    outbox in the same transaction (events.py); publisher, worker and relay are separate
-                    processes: app/publisher.py, app/worker.py, app/relay.py
-  O5.1-O5.3         POST /v1/ws-tickets (tickets.py), the feed GET /v1/me/notifications[/head]
-                    (notifications.py); the gateway itself is app/gateway.py
-  O6.1, O6.3        spot_type and EV spots behind the flag ev-booking (bookings.py, catalog.py, flags.py);
-                    SIGTERM: app/shutdown.py, installed below, drains the process (see its docstring)
+  O3.1-O3.3         login and logout (api/auth.py, api/deps.py), owner in SQL (repo/bookings.py), staff
+                    function (api/catalog.py: close/open a level), CORS for CLIENT_ORIGIN (below)
+  O4.1-O4.4         long operation (application/operations.py), outbox in the same transaction
+                    (messaging/outbox.py); publisher, worker and relay are separate processes in messaging/
+  O5.1-O5.3         POST /v1/ws-tickets (api/tickets.py), the feed GET /v1/me/notifications[/head]
+                    (api/notifications.py); the gateway itself is gateway/app.py
+  O6.1, O6.3        spot_type and EV spots behind the flag ev-booking (application/bookings.py, catalog.py,
+                    flags.py); SIGTERM: shutdown.py, installed below, drains the process (see its docstring)
+
+Layers: api (routes) -> application (operations, transactions) -> repo (SQL) and domain (pure rules).
 The contract of all routes is contracts/web.openapi.yaml.
 """
 
@@ -24,20 +25,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from parking_common import db, problems
 from parking_common.jsonlog import log
 
-from . import (
-    auth,
-    bookings,
-    catalog,
-    config,
-    flags,
-    metrics,
-    middleware,
-    notifications,
-    operations,
-    service,
-    shutdown,
-    tickets,
-)
+from . import config, middleware, shutdown
+from .api import auth, bookings, catalog, notifications, operations, service, tickets
+from .application import flags
 
 
 @asynccontextmanager
@@ -60,7 +50,6 @@ app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None
 middleware.install(app)
 problems.install(app)
 app.include_router(service.router)
-app.include_router(metrics.router)
 app.include_router(auth.router)
 app.include_router(catalog.router)
 app.include_router(bookings.router)

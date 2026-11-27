@@ -15,7 +15,7 @@ import httpx
 
 from parking_common.jsonlog import log
 
-from . import config
+from .. import config
 
 EV_BOOKING = "ev-booking"
 
