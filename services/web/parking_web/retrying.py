@@ -10,9 +10,9 @@ import asyncio
 import json
 
 from aiokafka.structs import ConsumerRecord
+from parking_common.jsonlog import log
 
 from . import broker, config
-from .jsonlog import log
 
 
 class Stopping(Exception):

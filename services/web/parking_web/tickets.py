@@ -13,8 +13,9 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Header
 from fastapi.responses import JSONResponse
+from parking_common import db
 
-from . import config, db
+from . import config
 from .users import CurrentUser, bearer_token, token_hash
 
 router = APIRouter(prefix="/v1")

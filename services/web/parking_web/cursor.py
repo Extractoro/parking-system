@@ -9,7 +9,7 @@ import binascii
 import json
 from datetime import datetime
 
-from .problems import Problem
+from parking_common.problems import Problem
 
 
 def encode(created_at: datetime, row_id: str) -> str:

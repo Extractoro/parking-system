@@ -17,15 +17,17 @@ from . import config
 _pool: AsyncConnectionPool | None = None
 
 
-async def open_pool(size: int | None = None) -> None:
-    """Open without waiting for the database: /health must answer even when it is down."""
+async def open_pool(size: int | None = None, *, statement_timeout_ms: int | None = None) -> None:
+    """Open without waiting for the database: /health must answer even when it is down.
+    The statement timeout is STATEMENT_TIMEOUT_MS unless the part passes its own (DPC: default 5000)."""
     global _pool
+    timeout_ms = statement_timeout_ms or config.STATEMENT_TIMEOUT_MS
     _pool = AsyncConnectionPool(
         config.DATABASE_URL,
         min_size=config.POOL_MIN,
         max_size=size or config.POOL_SIZE,
         timeout=config.POOL_TIMEOUT_S,
-        kwargs={"row_factory": dict_row, "options": f"-c statement_timeout={config.STATEMENT_TIMEOUT_MS}"},
+        kwargs={"row_factory": dict_row, "options": f"-c statement_timeout={timeout_ms}"},
         open=False,
     )
     await _pool.open(wait=False)
@@ -45,7 +47,7 @@ async def connection() -> AsyncIterator[AsyncConnection]:
 
 
 async def ping() -> bool:
-    """For /ready: can this instance reach the database right now?"""
+    """Can this instance reach the database right now? (/ready of Web)"""
     try:
         async with connection() as conn:
             await conn.execute("SELECT 1")

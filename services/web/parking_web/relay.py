@@ -17,9 +17,9 @@ import asyncio
 from typing import Any
 
 import httpx
+from parking_common.jsonlog import log
 
 from . import background, config, events
-from .jsonlog import log
 from .retrying import Stopping, consume_until_stopped, decode, pause_s, sleep_or_stop
 
 

@@ -20,24 +20,23 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from parking_common import db, problems
+from parking_common.jsonlog import log
 
 from . import (
     auth,
     bookings,
     catalog,
     config,
-    db,
     flags,
     metrics,
     middleware,
     notifications,
     operations,
-    problems,
     service,
     shutdown,
     tickets,
 )
-from .jsonlog import log
 
 
 @asynccontextmanager

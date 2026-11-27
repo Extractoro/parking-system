@@ -12,9 +12,9 @@ failure is logged once per cache period (decision M44).
 import time
 
 import httpx
+from parking_common.jsonlog import log
 
 from . import config
-from .jsonlog import log
 
 EV_BOOKING = "ev-booking"
 

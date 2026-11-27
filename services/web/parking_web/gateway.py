@@ -36,9 +36,10 @@ from datetime import UTC, datetime
 
 from aiokafka.structs import ConsumerRecord
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from parking_common import db, lifecycle, problems
+from parking_common.jsonlog import log
 
-from . import broker, config, db, events, lifecycle, metrics, middleware, problems, service, shutdown
-from .jsonlog import log
+from . import broker, config, events, metrics, middleware, service, shutdown
 from .users import token_hash
 
 POLICY_VIOLATION = 1008

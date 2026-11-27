@@ -4,7 +4,7 @@ import asyncio
 import signal
 from collections.abc import Awaitable, Callable
 
-from .jsonlog import log
+from parking_common.jsonlog import log
 
 
 def run(main: Callable[[asyncio.Event], Awaitable[None]]) -> None:

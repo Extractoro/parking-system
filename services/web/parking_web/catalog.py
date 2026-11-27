@@ -7,9 +7,10 @@ from datetime import date
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Query
+from parking_common import db
+from parking_common.problems import Problem
 
-from . import db, flags
-from .problems import Problem
+from . import flags
 from .timefmt import local_iso
 from .users import StaffUser
 

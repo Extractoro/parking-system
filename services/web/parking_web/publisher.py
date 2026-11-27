@@ -18,10 +18,11 @@ import sys
 
 import psycopg
 from aiokafka.errors import KafkaError
+from parking_common import db
+from parking_common.faults import fault
+from parking_common.jsonlog import log
 
-from . import background, broker, config, db, events, idempotency, tickets, users
-from .faults import fault
-from .jsonlog import log
+from . import background, broker, config, events, idempotency, tickets, users
 
 
 async def publish_batch(producer) -> int:

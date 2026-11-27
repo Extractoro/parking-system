@@ -17,12 +17,13 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Header, Query, Request
 from fastapi.responses import JSONResponse
+from parking_common import db
+from parking_common.problems import MEDIA_TYPE, Problem
 from psycopg import AsyncConnection
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
 
-from . import config, cursor, db, events, flags, idempotency, notifications, rules
+from . import config, cursor, events, flags, idempotency, notifications, rules
 from .idempotency import Outcome
-from .problems import MEDIA_TYPE, Problem
 from .timefmt import local_iso, local_short
 from .users import CurrentUser
 

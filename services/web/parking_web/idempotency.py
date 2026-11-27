@@ -22,12 +22,13 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any
 
+from parking_common import db
+from parking_common.faults import fault
+from parking_common.problems import Problem
 from psycopg import AsyncConnection
 from psycopg.types.json import Jsonb
 
-from . import config, db
-from .faults import fault
-from .problems import Problem
+from . import config
 
 MAX_KEY = 200
 # final answers that are stored and replayed; other errors are not results of the operation

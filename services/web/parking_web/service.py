@@ -1,17 +1,14 @@
-"""Service routes that are the same for every topic: GET /health and GET /ready."""
+"""Service routes of the Web processes: GET /health (common) and GET /ready."""
 
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
+from parking_common import db, lifecycle
+from parking_common import service as common
 
-from . import config, db, lifecycle
+from . import config
 
 router = APIRouter()
-
-
-@router.get("/health")
-async def health() -> dict[str, str]:
-    """Liveness: the process answers. No database call, so it stays fast under load."""
-    return {"status": "ok", "instance": config.INSTANCE}
+router.include_router(common.router)
 
 
 @router.get("/ready")

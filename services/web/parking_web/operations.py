@@ -23,11 +23,12 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Header, Request
 from fastapi.responses import JSONResponse
+from parking_common import db
+from parking_common.problems import MEDIA_TYPE, Problem
 from psycopg import AsyncConnection
 
-from . import db, events, idempotency, rules
+from . import events, idempotency, rules
 from .idempotency import Outcome
-from .problems import MEDIA_TYPE, Problem
 from .users import CurrentUser
 
 router = APIRouter(prefix="/v1")

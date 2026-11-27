@@ -2,22 +2,17 @@
 
 import os
 
-
-def _int(name: str, default: int) -> int:
-    return int(os.environ.get(name, default))
-
-
-def _float(name: str, default: float) -> float:
-    return float(os.environ.get(name, default))
-
-
-INSTANCE = os.environ.get("INSTANCE", "local")
-
-DATABASE_URL = os.environ.get("DATABASE_URL", "postgresql://app:app@localhost:5432/app")
-POOL_MIN = _int("POOL_MIN", 1)
-POOL_SIZE = _int("POOL_SIZE", 10)
-POOL_TIMEOUT_S = _float("POOL_TIMEOUT_S", 2.0)
-STATEMENT_TIMEOUT_MS = _int("STATEMENT_TIMEOUT_MS", 2000)
+from parking_common.config import (  # noqa: F401 - shared settings, read by the modules of this part as config.X
+    DATABASE_URL,
+    FAULT_DIR,
+    FAULTS,
+    INSTANCE,
+    POOL_SIZE,
+    PROBLEM_BASE,
+    STATEMENT_TIMEOUT_MS,
+)
+from parking_common.config import env_float as _float
+from parking_common.config import env_int as _int
 
 KAFKA_BOOTSTRAP = os.environ.get("KAFKA_BOOTSTRAP", "localhost:9094")
 GROUP_ID = os.environ.get("GROUP_ID", INSTANCE)
@@ -58,7 +53,7 @@ WS_SEND_TIMEOUT_S = _float("WS_SEND_TIMEOUT_S", 5.0)
 ENDING_CHECK_S = _float("ENDING_CHECK_S", 60.0)
 ENDING_WINDOW_MIN = _int("ENDING_WINDOW_MIN", 15)
 
-# lab 6: feature flags (flagd, OFREP) and the graceful shutdown of app-a/app-b and the gateways (app/serve.py)
+# lab 6: feature flags (flagd, OFREP) and the graceful shutdown of app-a/app-b and the gateways (shutdown.py)
 FLAGS_CACHE_S = _float("FLAGS_CACHE_S", 5.0)
 FLAGS_TIMEOUT_S = _float("FLAGS_TIMEOUT_S", 1.0)
 DRAIN_DELAY_S = _float("DRAIN_DELAY_S", 1.0)  # /ready 503 and new requests 503 before the listener closes
@@ -66,8 +61,3 @@ GRACEFUL_TIMEOUT_S = _float("GRACEFUL_TIMEOUT_S", 25.0)  # started requests; sto
 WS_CLOSE_SHARE = _float("WS_CLOSE_SHARE", 0.2)  # the gateway closes 20 % of its connections ...
 WS_CLOSE_EVERY_S = _float("WS_CLOSE_EVERY_S", 2.0)  # ... every 2 s with 1012
 DEBUG_DELAY_MAX_MS = _int("DEBUG_DELAY_MAX_MS", 20000)  # ?debug_delay_ms= (only with FAULTS=on)
-
-PROBLEM_BASE =os.environ.get("PROBLEM_BASE", "https://example.edu/problems/")
-
-FAULTS = os.environ.get("FAULTS", "off") == "on"
-FAULT_DIR = os.environ.get("FAULT_DIR", "/faults")

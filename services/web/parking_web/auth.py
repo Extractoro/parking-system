@@ -14,10 +14,11 @@ from typing import Annotated, Any
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
 from fastapi import APIRouter, Header, Response
+from parking_common import db
+from parking_common.problems import Problem
 from pydantic import BaseModel, Field
 
-from . import config, db, events
-from .problems import Problem
+from . import config, events
 from .users import CurrentUser, bearer_token, token_hash, unauthorized
 
 router = APIRouter(prefix="/v1")

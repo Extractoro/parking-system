@@ -52,7 +52,12 @@ class Problem(Exception):
         return JSONResponse(self.body(instance), status_code=self.status, headers=self.headers, media_type=MEDIA_TYPE)
 
 
-def install(app: FastAPI) -> None:
+def install(app: FastAPI, *, invalid_status: int = 422, invalid_title: str = "Invalid request data",
+            malformed_json: bool = True) -> None:
+    """Exception handlers. Invalid input is a choice of each contract: Web answers 400 malformed-json for a
+    body that is not JSON and 422 invalid-request otherwise (the defaults); DPC answers 400 invalid-request
+    for both (invalid_status=400, invalid_title="Invalid request", malformed_json=False)."""
+
     @app.exception_handler(Problem)
     async def on_problem(request: Request, exc: Problem) -> JSONResponse:
         return exc.response(request.url.path)
@@ -65,15 +70,14 @@ def install(app: FastAPI) -> None:
 
     @app.exception_handler(RequestValidationError)
     async def on_invalid(request: Request, exc: RequestValidationError) -> JSONResponse:
-        """Body that is not JSON at all -> 400; JSON with wrong fields or values -> 422."""
         errors = [
             {"field": ".".join(str(p) for p in e.get("loc", ())), "message": e.get("msg", "")} for e in exc.errors()
         ]
 
-        if any(e.get("type") == "json_invalid" for e in exc.errors()):
+        if malformed_json and any(e.get("type") == "json_invalid" for e in exc.errors()):
             problem = Problem(400, "malformed-json", "Request body is not valid JSON", errors=errors)
         else:
-            problem = Problem(422, "invalid-request", "Invalid request data", errors=errors)
+            problem = Problem(invalid_status, "invalid-request", invalid_title, errors=errors)
         return problem.response(request.url.path)
 
     @app.exception_handler(Exception)

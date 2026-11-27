@@ -20,11 +20,12 @@ import uuid
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Query
+from parking_common import db
+from parking_common.problems import Problem
 from psycopg import AsyncConnection
 from psycopg.types.json import Jsonb
 
-from . import db, events
-from .problems import Problem
+from . import events
 from .users import CurrentUser
 
 router = APIRouter(prefix="/v1/me")

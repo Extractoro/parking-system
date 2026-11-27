@@ -24,8 +24,10 @@ import signal
 import time
 from collections.abc import Awaitable, Callable
 
-from . import config, lifecycle
-from .jsonlog import log
+from parking_common import lifecycle
+from parking_common.jsonlog import log
+
+from . import config
 
 _term_at = 0.0
 

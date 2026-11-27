@@ -1,6 +1,6 @@
-"""Readiness state of the process, shared by /ready, the middleware and app/serve.py (O6.3).
+"""Readiness state of the process, shared by /ready, the middleware and parking_web/shutdown.py (O6.3).
 
-The flag alone stops nothing: what happens on SIGTERM is in app/serve.py - new requests get 503 (the
+The flag alone stops nothing: what happens on SIGTERM is in parking_web/shutdown.py - new requests get 503 (the
 middleware), then the listening socket closes, the started requests finish (uvicorn waits for them up to
 GRACEFUL_TIMEOUT_S), the gateway closes its WebSocket connections with 1012 in portions.
 """
@@ -10,7 +10,7 @@ _in_flight = 0
 
 
 def start_draining() -> None:
-    """Called by app/serve.py on SIGTERM, before the process stops serving."""
+    """Called by parking_web/shutdown.py on SIGTERM, before the process stops serving."""
     global _draining
     _draining = True
 
