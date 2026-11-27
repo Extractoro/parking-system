@@ -1,0 +1,26 @@
+
+== O2.3: n=600000000, p = 1, 2, 4 in turn, 5 rounds after 1 warm-up, block 10000
+scenarios {'passed': 1} statuses {'202': 1, '200': 6} p95_s 0.023589099990203977
+scenarios {'passed': 1} statuses {'202': 1, '200': 11} p95_s 0.1081551999959629
+scenarios {'passed': 1} statuses {'202': 1, '200': 7} p95_s 0.04744989998289384
+scenarios {'passed': 1} statuses {'202': 1, '200': 9} p95_s 0.04762310002115555
+scenarios {'passed': 1} statuses {'202': 1, '200': 13} p95_s 0.044681600003968924
+scenarios {'passed': 1} statuses {'202': 1, '200': 7} p95_s 0.03618560000904836
+scenarios {'passed': 1} statuses {'202': 1, '200': 5} p95_s 0.020357599976705387
+scenarios {'passed': 1} statuses {'202': 1, '200': 8} p95_s 0.0405456000007689
+scenarios {'passed': 1} statuses {'202': 1, '200': 5} p95_s 0.022293299989541993
+scenarios {'passed': 1} statuses {'202': 1, '200': 5} p95_s 0.04822450000210665
+scenarios {'passed': 1} statuses {'202': 1, '200': 10} p95_s 0.04998919999343343
+scenarios {'passed': 1} statuses {'202': 1, '200': 6} p95_s 0.047926400002324954
+scenarios {'passed': 1} statuses {'202': 1, '200': 5} p95_s 0.03465929999947548
+scenarios {'passed': 1} statuses {'202': 1, '200': 8} p95_s 0.033259899995755404
+scenarios {'passed': 1} statuses {'202': 1, '200': 6} p95_s 0.03796889999648556
+scenarios {'passed': 1} statuses {'202': 1, '200': 9} p95_s 0.16161219999776222
+p=1 local n= 600000000 value=604.800000 rel_error=1.13e-14 in_tolerance=True seconds=1.497 processes=1
+p=2 local n= 600000000 value=604.800000 rel_error=3.95e-15 in_tolerance=True seconds=1.003 processes=2
+p=4 local n= 600000000 value=604.800000 rel_error=0.00e+00 in_tolerance=True seconds=1.640 processes=4
+| p | T_p, s (median) | spread, s | runs | S_p | E_p |
+|---|---|---|---|---|---|
+| 1 | 1.939 | 1.011 | 5 | 1.00 | 1.00 |
+| 2 | 1.003 | 0.531 | 5 | 1.93 | 0.97 |
+| 4 | 0.923 | 0.911 | 5 | 2.10 | 0.53 |

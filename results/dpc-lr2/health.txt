@@ -1,0 +1,15 @@
+
+== /health from one sender while 10 computations p = 4, n = 6e8 run
+scenarios {'passed': 1} statuses {'202': 1, '200': 26} p95_s 0.05813260001013987
+scenarios {'passed': 1} statuses {'202': 1, '200': 27} p95_s 0.030473199993139133
+scenarios {'passed': 1} statuses {'202': 1, '200': 33} p95_s 0.04815780001808889
+scenarios {'passed': 1} statuses {'202': 1, '200': 25} p95_s 0.04515009999158792
+scenarios {'passed': 1} statuses {'202': 1, '200': 19} p95_s 0.025707599997986108
+scenarios {'passed': 1} statuses {'202': 1, '200': 20} p95_s 0.023680899990722537
+scenarios {'passed': 1} statuses {'202': 1, '200': 18} p95_s 0.03542950001428835
+scenarios {'passed': 1} statuses {'202': 1, '200': 17} p95_s 0.05413810000754893
+scenarios {'passed': 1} statuses {'202': 1, '200': 18} p95_s 0.035474799980875105
+scenarios {'passed': 1} statuses {'202': 1, '200': 22} p95_s 0.03666240000165999
+6000 requests, 1 parallel, 31.45 s, 190.8 req/s
+statuses: 200 x 6000
+client latency, ms: p50 4, p95 11, p99 18, max 162

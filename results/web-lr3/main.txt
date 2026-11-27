@@ -1,0 +1,9 @@
+scenarios={'passed': 1} requests=19 skipped_starts=0
+results: runs\web-lr3-20261127-201920
+scenarios {'passed': 1} statuses {'200': 7, '401': 4, '201': 1, '404': 3, '403': 1, '409': 1, '204': 2} p95_s 0.21609439997700974
+by label: {('after-logout', '401'): 2, ('book', '201'): 1, ('book-closed', '409'): 1, ('close-staff', '200'): 1, ('close-staff-again', '200'): 1, ('close-user', '403'): 1, ('foreign', '404'): 1, ('foreign-cancel', '404'): 1, ('login', '200'): 3, ('logout', '204'): 1, ('logout-again', '204'): 1, ('me-on-b', '200'): 1, ('missing', '404'): 1, ('open-staff', '200'): 1, ('unknown-login', '401'): 1, ('wrong-password', '401'): 1}
+
+== CORS preflight: the client origin and another site
+http://localhost:5173 -> 200 allow-origin=http://localhost:5173
+http://localhost:8082 -> 400 allow-origin=
+in the browser: python -m http.server 8082 --directory tools/evil-origin (figure docs/img/web-lr3-cors.png)

@@ -1,0 +1,12 @@
+
+== O1.4: RESOURCE_MODE=unsafe WORKERS=8 EXECUTION=local, 200 entries/exits of 40 cars on dpc-race (5 spots)
+200 requests, 40 parallel, 0.87 s, 230.3 req/s
+statuses: 202 x 66, 429 x 134
+client latency, ms: p50 89, p95 325, p99 348, max 407
+{'garage_id': 'dpc-race', 'spots': 5, 'occupied': 3, 'inside': 9, 'invariant_ok': False, 'mode': 'unsafe', 'execution': 'local'}
+
+== O1.4: RESOURCE_MODE=locked WORKERS=8 EXECUTION=local, 200 entries/exits of 40 cars on dpc-race (5 spots)
+200 requests, 40 parallel, 0.62 s, 321.5 req/s
+statuses: no answer x 2, 202 x 60, 429 x 138
+client latency, ms: p50 59, p95 219, p99 375, max 385
+{'garage_id': 'dpc-race', 'spots': 5, 'occupied': 4, 'inside': 4, 'invariant_ok': True, 'mode': 'locked', 'execution': 'local'}

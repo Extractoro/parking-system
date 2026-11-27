@@ -1,0 +1,10 @@
+
+== O1.2: 6000 entries from 60 senders (tools/load.py) and /health from one sender at the same time
+6000 requests, 60 parallel, 26.38 s, 227.4 req/s
+statuses: 202 x 263, 429 x 5737
+client latency, ms: p50 230, p95 508, p99 660, max 968
+-- /health meanwhile:
+1500 requests, 1 parallel, 32.63 s, 46.0 req/s
+statuses: 200 x 1500
+client latency, ms: p50 7, p95 81, p99 336, max 630
+{'queue_length': 0, 'queue_capacity': 50, 'rejected': 5737, 'responses': {'200': 3234, '202': 263, '404': 1, '429': 5737}, 'latency_ms': {'p50': 0.3, 'p95': 191.8, 'p99': 331.7}}
