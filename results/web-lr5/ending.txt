@@ -1,0 +1,6 @@
+scenarios {'passed': 1} statuses {'200': 1, '201': 1} p95_s 0.25495229999069124
+
+== two rounds of the check of the worker (window 60 min)
+{"time": "2026-11-27T18:13:47.630+00:00", "instance": "worker", "event": "notification.ending_round", "added": 1, "window_min": 60}
+{"time": "2026-11-27T18:13:49.587+00:00", "instance": "worker", "event": "notification.ending_round", "added": 0, "window_min": 60}
+scenarios {'passed': 1} statuses {'200': 25, '201': 1} p95_s 0.03813689999515191

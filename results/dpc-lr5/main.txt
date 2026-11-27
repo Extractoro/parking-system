@@ -1,11 +1,7 @@
-Downloading confluent-kafka (4.6MiB)
- Downloading confluent-kafka
-Installed 11 packages in 1.63s
-main: 12001 lines of normal.jsonl -> barrier-events, --pace-ms 2
-  /v1/panel: 48 windows; /v1/panel/batch: 48 windows (events 12000, ticks 1, watermark 2026-11-16T08:05:00.000Z)
-  equal by keys and values: True; differences: 0
-  entries + exits: stream 12000, batch 12000
-    {'garage_id': 'airport', 'window_start': '2026-11-16T07:00:00.000Z', 'window_end': '2026-11-16T07:05:00.000Z', 'entries': 81, 'exits': 68, 'batch_id': '4', 'written_at': '2026-11-18T14:31:06.759Z'}
-    {'garage_id': 'center', 'window_start': '2026-11-16T07:00:00.000Z', 'window_end': '2026-11-16T07:05:00.000Z', 'entries': 101, 'exits': 99, 'batch_id': '4', 'written_at': '2026-11-18T14:31:06.759Z'}
-    {'garage_id': 'mall', 'window_start': '2026-11-16T07:00:00.000Z', 'window_end': '2026-11-16T07:05:00.000Z', 'entries': 232, 'exits': 234, 'batch_id': '4', 'written_at': '2026-11-18T14:31:06.759Z'}
-    {'garage_id': 'station', 'window_start': '2026-11-16T07:00:00.000Z', 'window_end': '2026-11-16T07:05:00.000Z', 'entries': 117, 'exits': 106, 'batch_id': '4', 'written_at': '2026-11-18T14:31:06.759Z'}
+
+== O5.2/O5.5: normal.jsonl -> its own topic, run main-20261127-184643; /v1/panel = /v1/panel/batch
+queued 12001; acknowledged 12001; pending 0; errors 0
+scenarios={'passed': 1} requests=8 skipped_starts=0
+results: runs\dpc-lr5-main-20261127-184643
+scenarios {'passed': 1} statuses {'200': 8} p95_s 0.07286699998076074
+by label: {('batch', '200'): 1, ('panel', '200'): 7}

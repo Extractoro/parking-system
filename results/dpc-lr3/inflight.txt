@@ -1,8 +1,12 @@
-EXECUTION=ray, IN_FLIGHT_LIMIT=8, WORKERS=4, QUEUE_CAPACITY=50; 60 clients x 30 s on dpc-race; /metrics every 0.5 s, Ray State API every 2 s
- delay   POST   202    429  429 %  thr/s total p50 total p95 in_fl max queue max q mean ray max health p95   inv
-     0  43243   603  42640   98.6  18.65    3004.0    3393.2         8        50   46.1       8       46.7  True
-   500  50969   319  50650   99.4    8.8    6278.4    6804.9         8        50   48.5       8       35.6  True
-delay 0 ms: in_flight_max gauge 8, states {'done': 87, 'rejected': 516}, queue finished 4.1 s after the load, queue_wait p95 2907.8 ms, processing p95 616.6 ms
-  unfinished Ray tasks (t s: n): 0.0: 7, 2.0: 7, 4.0: 7, 6.0: 7, 8.0: 8, 10.0: 8, 12.0: 8, 14.0: 6, 16.0: 8, 18.0: 7, 20.0: 7, 22.0: 7, 24.0: 8, 26.0: 7, 28.0: 8, 30.0: 0
-delay 500 ms: in_flight_max gauge 8, states {'done': 50, 'rejected': 269}, queue finished 5.9 s after the load, queue_wait p95 5885.2 ms, processing p95 1122.3 ms
-  unfinished Ray tasks (t s: n): 0.0: 8, 2.0: 8, 4.0: 8, 6.0: 6, 8.0: 8, 10.0: 8, 12.0: 8, 14.0: 7, 16.0: 8, 18.0: 8, 20.0: 7, 22.0: 7, 24.0: 7, 26.0: 8, 28.0: 8, 30.0: 8
+
+== O3.2: IN_FLIGHT_LIMIT=8, RECEIVER_DELAY_MS=0, 20000 entries from 60 senders
+20000 requests, 60 parallel, 30.00 s, 666.7 req/s
+statuses: 202 x 568, 429 x 19432
+client latency, ms: p50 75, p95 188, p99 257, max 440
+{'in_flight_max': 8, 'in_flight_limit': 8, 'queue_length': 0, 'rejected': 19432, 'execution': 'ray'}
+
+== O3.2: IN_FLIGHT_LIMIT=8, RECEIVER_DELAY_MS=500, 20000 entries from 60 senders
+20000 requests, 60 parallel, 22.66 s, 882.5 req/s
+statuses: 202 x 229, 429 x 19771
+client latency, ms: p50 56, p95 143, p99 225, max 435
+{'in_flight_max': 8, 'in_flight_limit': 8, 'queue_length': 0, 'rejected': 19771, 'execution': 'ray'}

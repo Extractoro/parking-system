@@ -1,4 +1,22 @@
-dpc-race: 5 spots, 40 cars, 200 requests, WORKERS=8, locked
-execution   req      s  occ inside inv_ok effects  total p50  total p95  proc p50  queue p95  states
-local       200    8.7    5      5   True       0     1547.4     1814.2     330.4     1416.0  {'in:done': 25, 'in:rejected:full': 155, 'out:done': 20}
-ray         200    9.4    5      5   True     200     1743.8     2066.7     351.5     1616.9  {'in:done': 25, 'in:rejected:full': 155, 'out:done': 20}
+
+== EXECUTION=local: 200 entries/exits of 40 cars on dpc-race, 20 senders
+200 requests, 20 parallel, 0.43 s, 464.1 req/s
+statuses: 202 x 56, 429 x 144
+client latency, ms: p50 23, p95 109, p99 182, max 197
+seconds: 13
+{'garage_id': 'dpc-race', 'spots': 5, 'occupied': 5, 'inside': 5, 'invariant_ok': True, 'mode': 'locked', 'execution': 'local'}
+queue_wait_ms     n=56 p50=1916.3 p95=3622.9 p99=3767.0 max=3836.4
+processing_ms     n=56 p50=309.1 p95=484.0 p99=496.0 max=504.0
+total_ms          n=56 p50=2146.1 p95=4031.6 p99=4163.7 max=4177.1
+delivery_wait_ms  n=0
+
+== EXECUTION=ray: 200 entries/exits of 40 cars on dpc-race, 20 senders
+200 requests, 20 parallel, 0.52 s, 383.9 req/s
+statuses: 202 x 58, 429 x 142
+client latency, ms: p50 37, p95 107, p99 123, max 131
+seconds: 13
+{'garage_id': 'dpc-race', 'spots': 5, 'occupied': 5, 'inside': 5, 'invariant_ok': True, 'mode': 'locked', 'execution': 'ray'}
+queue_wait_ms     n=58 p50=4061.4 p95=4885.1 p99=4942.6 max=4982.1
+processing_ms     n=58 p50=411.9 p95=3065.6 p99=3423.7 max=3747.6
+total_ms          n=58 p50=4491.8 p95=5354.9 p99=5446.8 max=5478.0
+delivery_wait_ms  n=0

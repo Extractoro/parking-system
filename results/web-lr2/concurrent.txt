@@ -1,0 +1,18 @@
+
+== phase key
+scenarios={'passed': 5} requests=5 skipped_starts=0
+results: runs\web-lr2-concurrent-key-20261127-201159
+scenarios {'passed': 5} statuses {'409': 4, '201': 1} p95_s 0.09099199998308904
+by label: {('same-key', '201'): 1, ('same-key', '409'): 4}
+
+== phase cancel
+scenarios={'passed': 5} requests=14 skipped_starts=0
+results: runs\web-lr2-concurrent-cancel-20261127-201159
+scenarios {'passed': 5} statuses {'409': 4, '201': 5, '200': 5} p95_s 0.08132060000207275
+by label: {('cancel', '200'): 5, ('replay', '201'): 5, ('replay', '409'): 4}
+
+== phase check
+scenarios={'passed': 1} requests=3 skipped_starts=0
+results: runs\web-lr2-concurrent-check-20261127-201159
+scenarios {'passed': 1} statuses {'201': 1, '200': 2} p95_s 0.038802700000815094
+by label: {('get', '200'): 1, ('hours', '200'): 1, ('replay', '201'): 1}

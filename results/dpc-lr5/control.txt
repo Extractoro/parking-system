@@ -1,6 +1,8 @@
-control: 7 lines, window 15 min, watermark 5 min; stream rows:
-    ('2026-10-12T08:00:00.000Z', 'g1', '2026-10-12T08:15:00.000Z', 1, 1)
-    ('2026-10-12T08:00:00.000Z', 'g2', '2026-10-12T08:15:00.000Z', 1, 0)
-    ('2026-10-12T08:15:00.000Z', 'g1', '2026-10-12T08:30:00.000Z', 1, 0)
-    ('2026-10-12T08:15:00.000Z', 'g2', '2026-10-12T08:30:00.000Z', 1, 1)
-  equal to expected.json of the kit: True; equal to the batch calculation: True
+
+== the control example of the kit (15-minute windows) through the stream = expected.json and = batch
+queued 7; acknowledged 7; pending 0; errors 0
+scenarios={'passed': 1} requests=9 skipped_starts=0
+results: runs\dpc-lr5-control-20261127-184510
+scenarios {'passed': 1} statuses {'200': 9} p95_s 0.05674670002190396
+by label: {('batch', '200'): 1, ('panel', '200'): 8}
+windows 4; equal to expected.json of the kit: True
