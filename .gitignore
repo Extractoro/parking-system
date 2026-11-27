@@ -50,3 +50,7 @@ submit/
 
 # course guides (methodology PDFs): local only, not for the repository
 docs/guides/
+
+# Agent instructions and working notes: local only
+CLAUDE.md
+.claude/

@@ -1,5 +1,5 @@
 # Settings for the teacher's checker, joint project C09 «Паркінги» (Web + DPC).
-# From joint/checks-template.yaml of both kits. The core of each course is always checked;
+# The core of each course is always checked;
 # `items` lists only the chosen items outside the core that are actually done.
 # OpenAPI paths are relative to this file; URLs must be reachable by the checker.
 web:
@@ -45,5 +45,5 @@ dpc:
   history: {check: /v1/history/check, ok_field: ok}
   # services: {api: dpc-api}
 
-# Joint scenario (web -> dpc -> web): filled in at stage 13. Template placeholder, not used yet.
+# Joint scenario (web -> dpc -> web): booking -> open barrier -> entry in DPC -> entered (filled in at stage 4).
 scenario: []
