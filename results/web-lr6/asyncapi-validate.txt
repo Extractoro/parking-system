@@ -1,3 +1,0 @@
-$ npx @asyncapi/cli validate web/asyncapi.yaml
-File web/asyncapi.yaml is valid but has (itself and/or referenced documents) governance issues.
-✖ 1 problem (0 errors, 0 warnings, 1 info, 0 hints)
