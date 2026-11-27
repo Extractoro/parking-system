@@ -68,7 +68,7 @@ uv run --no-project --python 3.13 --with pytest --with httpx --with "psycopg[bin
 | `pytest dpc/api/tests`, `EXECUTION=ray` | 42 passed, 2 skipped (`pytest.txt`) |
 | `pytest test_lr1.py test_lr3.py`, `EXECUTION=local` | 19 passed (`pytest-local.txt`) - правило ЛР1 і приймач однакові в обох режимах |
 | `pytest web/server/tests` (регрес) | 52 passed (`pytest-web.txt`) |
-| `npx @redocly/cli lint dpc/openapi.yaml` | valid, 5 давніх попереджень (`openapi-lint.txt`) |
+| `npx @redocly/cli lint contracts/dpc.openapi.yaml` | valid, 5 давніх попереджень (`openapi-lint.txt`) |
 | `docker compose config --quiet`; `tsc -b`, `eslint`, `npm run build` клієнта | без помилок (`compose-config.txt`, `client-build.txt`) |
 
 Нові тести `test_lr3.py`: повтор доставки повертає збережене `accepted` (3 повтори, 1 в'їзд, `occupied` 1);

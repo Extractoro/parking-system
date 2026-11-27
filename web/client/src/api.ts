@@ -1,4 +1,4 @@
-// HTTP client of the Web API (web/openapi.yaml). Every error answer is Problem Details (RFC 9457).
+// HTTP client of the Web API (contracts/web.openapi.yaml). Every error answer is Problem Details (RFC 9457).
 // Types list only the fields the client uses: unknown extra fields of a response are simply ignored.
 
 export const API_URL: string = import.meta.env.VITE_API_URL ?? 'http://localhost:8080'

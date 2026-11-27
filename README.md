@@ -33,7 +33,7 @@ stateDiagram-v2
 ```
 
 `held` з картки не використовується: окремого підтвердження немає. `entered` у базі не зберігається -
-Web обчислює його з в'їздів DPC. Схема даних - `migrations/`, рішення - розділ 9.
+Web обчислює його з в'їздів DPC. Схема даних - `db/migrations/`, рішення - розділ 9.
 
 **Сутності (Web).**
 
@@ -87,7 +87,7 @@ flowchart LR
 
 ### Спільний проєкт
 
-Спільні лише PostgreSQL (одна база, спільна нумерація `migrations/`) і Kafka. Кожну таблицю змінює одна частина.
+Спільні лише PostgreSQL (одна база, спільна нумерація `db/migrations/`) і Kafka. Кожну таблицю змінює одна частина.
 
 | Що | Хто змінює | Хто читає |
 |---|---|---|
@@ -112,10 +112,10 @@ flowchart LR
 | Шлях | Призначення |
 |---|---|
 | `compose.yaml`, `.env.example` | спільний стенд обох частин |
-| `migrations/` | спільні міграції PostgreSQL |
-| `web/server/`, `web/openapi.yaml`, `web/asyncapi.yaml` | сервер Web і контракти |
+| `db/migrations/` | спільні міграції PostgreSQL |
+| `web/server/`, `contracts/web.openapi.yaml`, `contracts/web.asyncapi.yaml` | сервер Web і контракти |
 | `web/client/` | клієнт React + TypeScript (поза Compose) |
-| `dpc/api/`, `dpc/openapi.yaml` | сервіс DPC і контракт |
+| `dpc/api/`, `contracts/dpc.openapi.yaml` | сервіс DPC і контракт |
 | `experiments/` | сценарії дослідів |
 | `results/` | виводи перевірок і дослідів за ЛР |
 | `docs/` | рішення, зміни плану, вимоги й стан пунктів |
@@ -166,8 +166,8 @@ uv run --no-project --python 3.13 --with pytest --with httpx --with "psycopg[bin
 | Пункт | Де реалізовано | Перевірка та свідчення |
 |---|---|---|
 | О1.1 Модель | розділи 2 і 9 | діаграма станів, інваріанти |
-| О1.2 Схема БД | `migrations/001`-`003`, `900`, `901` | PK/FK, CHECK `free >= 0`, застосування з нуля |
-| О1.3 Контракт | `web/openapi.yaml` | lint - 0 помилок (`results/web-lr1/openapi-lint.txt`) |
+| О1.2 Схема БД | `db/migrations/001`-`003`, `900`, `901` | PK/FK, CHECK `free >= 0`, застосування з нуля |
+| О1.3 Контракт | `contracts/web.openapi.yaml` | lint - 0 помилок (`results/web-lr1/openapi-lint.txt`) |
 | О1.4 Головна операція | `web/server/app/bookings.py` | 201 + `Location`; 409 без зміни годин (`test_lr1.py`) |
 | О1.5 Список із курсором | `bookings.py`, `cursor.py` | 7 бронювань по 3 - без пропусків і повторів |
 | О1.6 `/health`, журнал | каркас | `results/web-lr1/log-lines.txt` |
@@ -179,7 +179,7 @@ uv run --no-project --python 3.13 --with pytest --with httpx --with "psycopg[bin
 | Пункт | Де реалізовано | Перевірка та свідчення |
 |---|---|---|
 | О2.1 Інваріант | `bookings.py` (`_reserve_hours`): `FOR UPDATE` годин у порядку | «Останнє місце», 10×20 запитів: захист - 0 перевищень, без захисту - 34 години понад місця |
-| О2.2 Ідемпотентність | `web/server/app/idempotency.py`, `migrations/004` | повтор → той самий `id`; інше тіло → 422; два одночасні → одне бронювання |
+| О2.2 Ідемпотентність | `web/server/app/idempotency.py`, `db/migrations/004` | повтор → той самий `id`; інше тіло → 422; два одночасні → одне бронювання |
 | О2.3 Втрачена відповідь | `fault("after_commit_before_response")` | app-a без відповіді, повтор на app-b → той самий `id`, `free` змінено один раз |
 | О2.4 Повтори в клієнті | `web/client/src/retry.ts` | після мережевої помилки одне бронювання |
 | Д2.4 Умовна зміна | `PATCH` + `ETag`/`If-Match` | 428, 200, 412 (`test_lr2.py::test_7`) |
@@ -192,9 +192,9 @@ uv run --no-project --python 3.13 --with pytest --with httpx --with "psycopg[bin
 
 | Пункт | Де реалізовано | Перевірка та свідчення |
 |---|---|---|
-| О3.1 Вхід | `web/server/app/auth.py`, `migrations/006` | токен з app-a діє на app-b; після виходу 401 на обох; невідомий логін і неправильний пароль - однакові |
+| О3.1 Вхід | `web/server/app/auth.py`, `db/migrations/006` | токен з app-a діє на app-b; після виходу 401 на обох; невідомий логін і неправильний пароль - однакові |
 | О3.2 Доступ до об'єктів | власник у кожному SQL; `POST /v1/levels/{id}/close` лише `staff` | чуже бронювання → 404 як неіснуюче; user → 403 |
-| О3.3 Браузерні запити | CORS рівно `CLIENT_ORIGIN`, `web/tools/evil-origin/` | сторонній сайт не читає відповідь, форма → 401 |
+| О3.3 Браузерні запити | CORS рівно `CLIENT_ORIGIN`, `tools/evil-origin/` | сторонній сайт не читає відповідь, форма → 401 |
 | О3.4 Клієнт | `LoginPage.tsx`, `AccessPage.tsx` | вхід, 404 на чуже, закриття рівня персоналом |
 
 Непрозорий токен у `Authorization` (sha256 у таблиці `session`, 8 год) замість JWT і cookie: вихід діє
@@ -243,12 +243,12 @@ sequenceDiagram
 
 | Пункт | Де реалізовано | Перевірка та свідчення |
 |---|---|---|
-| О4.1 Асинхронна операція | `web/server/app/operations.py`, `migrations/007` | 202 + `Location` + `Retry-After`; повтор ключа - та сама операція |
+| О4.1 Асинхронна операція | `web/server/app/operations.py`, `db/migrations/007` | 202 + `Location` + `Retry-After`; повтор ключа - та сама операція |
 | О4.2 Outbox | `events.py`, `publisher.py` | події в транзакції операції, усі опубліковані |
 | О4.3 Обробник | `worker.py`, `retrying.py` | `pending → running → succeeded`, ефект 1, сповіщення 1 |
 | О4.4 Відмови | `fault("publisher_before_send")`, `fault("after_external_before_commit")` | після перезапуску - один ефект, одне сповіщення |
 | О4.5 Клієнт | `BookingsPage.tsx` («Open barrier») | «Opened at …», бейдж Parked |
-| Д4.1 CloudEvents 1.0 | `events.py`, `web/asyncapi.yaml` | конверт у Kafka UI, AsyncAPI valid |
+| Д4.1 CloudEvents 1.0 | `events.py`, `contracts/web.asyncapi.yaml` | конверт у Kafka UI, AsyncAPI valid |
 
 Доставка подій - щонайменше один раз; повтори відсікає `processed_message` і ключ симулятора = id операції.
 Докладно: [results/web-lr4/README.md](results/web-lr4/README.md).
@@ -269,7 +269,7 @@ flowchart LR
 
 | Пункт | Де реалізовано | Перевірка та свідчення |
 |---|---|---|
-| О5.1 Авторизоване підключення | `POST /v1/ws-tickets` (`tickets.py`, `migrations/009`); `gateway.py`: `Origin` і погашення квитка до `accept()` | повторний, прострочений, чужий Origin, без квитка → відмова (403 на рукостискання); вихід → 1008 лише для з'єднань цієї сесії (`auth.txt`) |
+| О5.1 Авторизоване підключення | `POST /v1/ws-tickets` (`tickets.py`, `db/migrations/009`); `gateway.py`: `Origin` і погашення квитка до `accept()` | повторний, прострочений, чужий Origin, без квитка → відмова (403 на рукостискання); вихід → 1008 лише для з'єднань цієї сесії (`auth.txt`) |
 | О5.2 Доставка через два шлюзи | `notifications.py` (`notification.created` в outbox), `gateway.py` (група на шлюз, `user → з'єднання`) | клієнти одного користувача на :8091 і :8092 отримали ті самі `(id, position)`, інший користувач - нічого (`two.txt`) |
 | О5.3 Стрічка й відновлення | `GET /v1/me/notifications?after=`, `/head`; алгоритм клієнта | сповіщення між підпискою й `head` застосовано раз; зупинка gateway-a → дочитано 3 пропущені; 50 паралельних → позиції 1..50, клієнт із розривами отримав кожне раз |
 | О5.4 Клієнт сповіщень | `web/client/src/feed.ts`, `Notifications.tsx` | дзвіночок, список, тост, Live / Reconnecting…, пауза 1-30 с (рисунки `docs/img/web-lr5-*.png`) |
@@ -301,22 +301,22 @@ uvicorn віддає як HTTP 403 (PC-22).
 |---|---|---|
 | 1 expand | міграція 012: `level.ev_spots`, `level_hour_ev`, `booking.spot_type NULL` | так |
 | 2 код N+1 | `spot_type` у запиті (`regular` типово, `ev` лише з прапорцем, інакше 422) і відповіді; читання `COALESCE(spot_type, 'regular')`; каталог і години - нові поля `ev_spots`, `ev_free`, `features.ev_booking` | так |
-| 3 backfill | `scripts/backfill_spot_type.py`: NULL → `regular` порціями по 1000 з паузою, коли всі записувачі - N+1 | так |
+| 3 backfill | `tools/backfill_spot_type.py`: NULL → `regular` порціями по 1000 з паузою, коли всі записувачі - N+1 | так |
 | 4 constraint | 013 `DEFAULT 'regular'` + `CHECK (spot_type IS NOT NULL) NOT VALID`, 014 `VALIDATE CONSTRAINT`, 015 `CHECK (spot_type IN ('regular','ev'))` | так (перевірено) |
-| 5 дані й прапорець | 905 `mall-1.ev_spots = 6`; SQL `SELECT count(*) FROM booking WHERE spot_type IS NULL` = 0 → `ev-booking` on у `web/configs/flags/flags.json` | ні: лише вперед |
+| 5 дані й прапорець | 905 `mall-1.ev_spots = 6`; SQL `SELECT count(*) FROM booking WHERE spot_type IS NULL` = 0 → `ev-booking` on у `infra/flags/flags.json` | ні: лише вперед |
 | contract | нічого: старі поля не застаріли й не змінили змісту | - |
 
 **Прапорець.** flagd (сервіс `flags`), OFREP `POST /ofrep/v1/evaluate/flags/ev-booking`, кеш у процесі 5 с;
 flagd недоступний → вимкнено. Клієнт бачить прапорець у `features.ev_booking` каталогу й лише тоді показує вибір
 Regular / EV charging; список бронювань має значок EV.
 
-**Межа повернення - до кроку 5.** `APP_TAG=lr5 BUILD=0 sh web/tools/rolling-update.sh app-a app-b`: N не читає нових
+**Межа повернення - до кроку 5.** `APP_TAG=lr5 BUILD=0 sh tools/rolling-update.sh app-a app-b`: N не читає нових
 колонок, а її вставка отримує `DEFAULT 'regular'`. Перевірено після кроку 4: N створює, повторює з тим самим ключем,
 читає, змінює номер і скасовує (8/8 запитів клієнта N), її рядок має `regular`; потім знову N+1. Після появи
 бронювань EV N бачить їх як звичайні: скасування через N повертає години в звичайний пул - дослід дав 3 звичайні
 бронювання на 2 місцях і втрачене місце EV. Тому після кроку 5 зупинити нове - лише вимкнути прапорець.
 
-**Сумісність (О6.2).** `docs/client-v1.json` - запити клієнта N у форматі `check --replay`; тест надсилає їх до N+1.
+**Сумісність (О6.2).** `contracts/client-v1.json` - запити клієнта N у форматі `check --replay`; тест надсилає їх до N+1.
 
 | Клієнт \ сервер | N | N+1 |
 |---|---|---|
@@ -346,18 +346,18 @@ nginx: `proxy_next_upstream error timeout http_502 http_503 non_idempotent`. П�
 робить `nginx -s reload`, який обривав keep-alive з'єднання клієнтів (PC-31).
 
 ```bash
-sh web/tools/rolling-update.sh                                   # збирання, потім 7 сервісів по черзі
-APP_TAG=lr5 BUILD=0 sh web/tools/rolling-update.sh app-a app-b   # повернення до N (до кроку 5)
+sh tools/rolling-update.sh                                   # збирання, потім 7 сервісів по черзі
+APP_TAG=lr5 BUILD=0 sh tools/rolling-update.sh app-a app-b   # повернення до N (до кроку 5)
 uv run --no-project --python 3.13 --with httpx --with "psycopg[binary]" --with websockets \
     python experiments/web_lr6.py replay|nulls|flag|n-sees-ev|drain|drain-bg|rolling
 ```
 
 | Пункт | Де реалізовано | Перевірка та свідчення |
 |---|---|---|
-| О6.1 Зміна й повернення | міграції 012-015, 905; `bookings.py`, `catalog.py`, `flags.py`; `scripts/backfill_spot_type.py`; клієнт `BookingPage.tsx` | кроки з `--list` після кожного; backfill 1417 рядків за 2 порції; прапорець off → 422, on → 201; повернення N після кроку 4 - 8/8 (`step*.txt`, `rollback-*.txt`) |
-| О6.2 Сумісність | `docs/client-v1.json`, `events.py` (схема 2), `worker.py` | `test_lr6.py` 8 passed; replay на N і N+1 - 8/8 |
+| О6.1 Зміна й повернення | міграції 012-015, 905; `bookings.py`, `catalog.py`, `flags.py`; `tools/backfill_spot_type.py`; клієнт `BookingPage.tsx` | кроки з `--list` після кожного; backfill 1417 рядків за 2 порції; прапорець off → 422, on → 201; повернення N після кроку 4 - 8/8 (`step*.txt`, `rollback-*.txt`) |
+| О6.2 Сумісність | `contracts/client-v1.json`, `events.py` (схема 2), `worker.py` | `test_lr6.py` 8 passed; replay на N і N+1 - 8/8 |
 | О6.3 Коректне завершення | `shutdown.py`, `middleware.py`, `gateway.py` (`drain`), `broker.py`, `retrying.py` | `drain-app.txt`, `drain-gateway-worker.txt` |
-| О6.4 Поступове оновлення | `web/tools/rolling-update.sh`, `nginx.conf`, `web_lr6.py rolling` | N → N+1: 6056 запитів, 217.6 с, технічних 0 %; N+1 → N+1: 5880, 238.2 с, 0 %; клієнт сповіщень - усі без пропусків і дублів (`rolling-*.txt`) |
+| О6.4 Поступове оновлення | `tools/rolling-update.sh`, `nginx.conf`, `web_lr6.py rolling` | N → N+1: 6056 запитів, 217.6 с, технічних 0 %; N+1 → N+1: 5880, 238.2 с, 0 %; клієнт сповіщень - усі без пропусків і дублів (`rolling-*.txt`) |
 
 Межі: повернення до N - лише до кроку 5; місця EV не входять у зайнятість DPC (Web не пише таблиць DPC); запит,
 довший за 25 с, скасовується (транзакція відкочується). Докладно: [results/web-lr6/README.md](results/web-lr6/README.md).
@@ -379,7 +379,7 @@ flowchart LR
 
 | Пункт | Де реалізовано | Перевірка та свідчення |
 |---|---|---|
-| О1.1 Приймання | `dpc/api/app/entries.py`, `migrations/005` | 202 + `Location` до оброблення |
+| О1.1 Приймання | `dpc/api/app/entries.py`, `db/migrations/005` | 202 + `Location` до оброблення |
 | О1.2 Обмежена черга | `asyncio.Queue(QUEUE_CAPACITY)`, 429 до FastAPI | 396×202, 42263×429; `/health` p95 52.6 мс |
 | О1.3 Пул обробників | рівно `WORKERS` задач | `in_flight` ≤ 4 |
 | О1.4 Захист ресурсу | `SELECT … FOR UPDATE` у транзакції | без захисту 27 авто на 5 місць, із захистом 5 |
@@ -435,7 +435,7 @@ flowchart LR
 |---|---|---|
 | О3.1 Задачі Ray | `dpc/api/app/raytasks.py`, диспетчер у `entries.py` | результати за готовністю; 42 тести в режимі ray, 19 у local |
 | О3.2 Обмеження задач | `IN_FLIGHT_LIMIT`, `/metrics` `in_flight` | приймач +500 мс: max `in_flight` 8, задач у Ray ≤ 8, черга 50, 99.4 % 429 |
-| О3.3 Приймання ефекту | `POST /internal/effects`, `migrations/008` | повтор і 8 одночасних доставок - один ефект; відмова зберігається |
+| О3.3 Приймання ефекту | `POST /internal/effects`, `db/migrations/008` | повтор і 8 одночасних доставок - один ефект; відмова зберігається |
 | О3.4 Відмова після ефекту | `fault("after_effect_before_ack")` у задачі | `fault.hit`, спроба 0 FAILED, 1 FINISHED; `effect` 1, `entry` 1, `invariant_ok` true |
 
 Регрес: О1.4 у режимі ray - `invariant_ok` true; наскрізний шлях Web ЛР4 - `entered`, в'їзд 1.
@@ -474,7 +474,7 @@ flowchart LR
 
 | Пункт | Де реалізовано | Перевірка та свідчення |
 |---|---|---|
-| О4.1 Дані | `dpc/tools/generator/spec.c09.json`, `columns.c09.py`, сервіс `generator` | таблиця вище; повторна генерація small - ті самі SHA-256 |
+| О4.1 Дані | `tools/generator/spec.c09.json`, `columns.c09.py`, сервіс `generator` | таблиця вище; повторна генерація small - ті самі SHA-256 |
 | О4.2 Звіт через API | `report.py`, `dpc/api/app/reports.py`, сторінка Report клієнта | refresh 202, повторний - 409 `report-running`; 10 рядків за 28 с |
 | О4.3 Еталон | `reference.py`, `GET /v1/reports/main/reference` | small і big: 0 розбіжностей (`test_lr4.py`, `dpc_lr4_compare.py`) |
 | О4.4 План і перекіс | `--join shuffle`, `--aqe`, пороги skew join, `plan-*.txt` | частина `mall` - 23 МБ із 54; AQE: стадія з'єднання 17.9 → 8.3 с, найдовша задача 13.5 → 5.0 с, звіт = еталон |
@@ -506,10 +506,10 @@ flowchart LR
 docker compose run --rm --entrypoint sh generator /tools/generator/events_c09.sh   # normal, duplicates, late, control
 docker compose up -d api stream                                                     # запуск main: barrier-events
 uv run experiments/dpc_lr5.py main         # normal.jsonl -> barrier-events, /v1/panel = /v1/panel/batch
-uv run dpc/tools/jsonl_to_kafka.py normal.jsonl barrier-events --key garage_id --bootstrap localhost:9094 --pace-ms 2   # те саме засобом комплекту
+uv run tools/jsonl_to_kafka.py normal.jsonl barrier-events --key garage_id --bootstrap localhost:9094 --pace-ms 2   # те саме засобом комплекту
 ```
 
-Набори (`dpc/tools/generator/events.c09.json`, seed 1009): 4 паркінги довідника ЛР4 (`mall` 45 %, `center`,
+Набори (`tools/generator/events.c09.json`, seed 1009): 4 паркінги довідника ЛР4 (`mall` 45 %, `center`,
 `station`, `airport`), 60 хв від 2026-11-16T07:00Z, 200 подій/хв = 12 000 подій; `duplicates` - +610 точних
 повторів (5 %), `late` - 1 222 події (10 %) затримано на 1-6 хв. Останньою йде службова подія `tick` з часом
 08:10 (кінець + 10 хв). Саме вона просуває watermark до 08:05 ≥ 08:00, тож останнє вікно [07:55, 08:00)
@@ -567,7 +567,7 @@ flowchart LR
 
 ```bash
 docker compose up -d api etcd coordinator-a coordinator-b
-MSYS_NO_PATHCONV=1 python dpc/tools/etcd_watch.py /roles/tariff-manager
+MSYS_NO_PATHCONV=1 python tools/etcd_watch.py /roles/tariff-manager
 uv run experiments/dpc_lr6.py transition   # О6.1: stop і kill власника, 5 + 5 повторень
 uv run experiments/dpc_lr6.py pause        # О6.3: pause coordinator-a; sleep 9; unpause
 uv run experiments/dpc_lr6.py unfenced     # без захисту: FENCING=off на dpc-race
@@ -676,9 +676,9 @@ uv run experiments/dpc_lr6.py unfenced     # без захисту: FENCING=off 
 | websockets | клієнт-скрипт дослідів і тестів ЛР5 | `experiments/feed_client.py`, `test_lr5.py` |
 | argon2-cffi | хеш пароля | `web/server/app/auth.py` |
 | numpy, multiprocessing | обчислення блоками, пул процесів | `dpc/api/app/integrate.py` |
-| PySpark, pyarrow | пакетний звіт; еталон і генератор Parquet | `dpc/spark/jobs/report.py`, `dpc/api/app/reference.py`, `dpc/tools/generator/` |
+| PySpark, pyarrow | пакетний звіт; еталон і генератор Parquet | `dpc/spark/jobs/report.py`, `dpc/api/app/reference.py`, `tools/generator/` |
 | React, Vite | клієнт | `web/client/` |
-| flagd (OFREP) | прапорець функції `ev-booking` (Web ЛР6) | сервіс `flags`, `web/configs/flags/flags.json`, `web/server/app/flags.py` |
+| flagd (OFREP) | прапорець функції `ev-booking` (Web ЛР6) | сервіс `flags`, `infra/flags/flags.json`, `web/server/app/flags.py` |
 | py-spy, matplotlib | профіль і рисунки дослідів | `experiments/` |
 
 Каркаси курсів: `a-kovt/web-interactions-course`, `a-kovt/distributed-parallel-computing-course` (MIT).

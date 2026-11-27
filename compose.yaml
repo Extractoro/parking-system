@@ -1,7 +1,7 @@
 # C09 «Паркінги» — one Compose file for both parts of the joint project (Web + DPC).
 #   cp .env.example .env && docker compose up -d --build
 # Merged from web-interactions-course@49fc428 and distributed-parallel-computing-course@527d718.
-# Shared: one PostgreSQL (one migrations/ folder), one Kafka broker (`broker`, alias `kafka`),
+# Shared: one PostgreSQL (one db/migrations/ folder), one Kafka broker (`broker`, alias `kafka`),
 # one Prometheus and Grafana. Everything else belongs to one part: Web under ./web, DPC under ./dpc.
 #
 # Profiles (the default set must fit into memory; see README.md, section 5):
@@ -168,8 +168,8 @@ services:
       MIGRATIONS_DIR: /migrations
       MIGRATE_TO: ${MIGRATE_TO:-}
     volumes:
-      - "./configs/migrate:/migrate:ro"
-      - "./migrations:/migrations:ro"
+      - "./db/migrate.sh:/migrate/migrate.sh:ro"
+      - "./db/migrations:/migrations:ro"
     depends_on:
       postgres:
         condition: service_healthy
@@ -212,7 +212,7 @@ services:
       BOOTSTRAP: broker:9092
       TOPICS: "domain-events:3 domain-events.dlq:1 notifications:3 ${EVENTS_TOPIC:-barrier-events}:${EVENTS_PARTITIONS:-1}"
     volumes:
-      - "./web/configs/broker/kafka:/scripts:ro"
+      - "./infra/kafka:/scripts:ro"
     depends_on:
       broker:
         condition: service_healthy
@@ -251,8 +251,8 @@ services:
     environment:
       CANARY_WEIGHT: "${CANARY_WEIGHT:-0}"
     volumes:
-      - ./web/configs/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
-      - ./web/configs/nginx/start.sh:/etc/nginx/start.sh:ro
+      - ./infra/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./infra/nginx/start.sh:/etc/nginx/start.sh:ro
     ports:
       - "${NGINX_PORT:-8080}:80"
     depends_on:
@@ -365,7 +365,7 @@ services:
       - "--uri"
       - "file:/etc/flagd/flags.json"
     volumes:
-      - ./web/configs/flags:/etc/flagd:ro
+      - ./infra/flags:/etc/flagd:ro
     ports:
       - "${FLAGS_PORT:-8099}:8016"
     restart: unless-stopped
@@ -472,7 +472,7 @@ services:
     restart: "no"
     volumes:
       - data:/data
-      - ./dpc/tools:/tools:ro
+      - ./tools:/tools:ro
     entrypoint:
       - "python"
       - "/tools/generator/generate_history.py"
@@ -556,7 +556,7 @@ services:
     profiles: ["observability"]
     image: prom/prometheus:v3.15.0
     volumes:
-      - ./configs/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
     ports:
       - "${PROMETHEUS_PORT:-9090}:9090"
   grafana:
@@ -567,8 +567,8 @@ services:
       GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
       GF_SECURITY_ADMIN_PASSWORD: admin
     volumes:
-      - ./configs/grafana/provisioning:/etc/grafana/provisioning:ro
-      - ./configs/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/grafana/dashboards:/var/lib/grafana/dashboards:ro
     ports:
       - "${GRAFANA_PORT:-3000}:3000"
 

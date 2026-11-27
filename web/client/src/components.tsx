@@ -94,7 +94,7 @@ export function Header({
   )
 }
 
-/** Human texts for the problem types of web/openapi.yaml; the server's own title is the fallback. */
+/** Human texts for the problem types of contracts/web.openapi.yaml; the server's own title is the fallback. */
 function explain(error: ApiError): { title: string; detail: string } {
   const slug = (error.problem.type ?? '').split('/').pop()
   switch (slug) {

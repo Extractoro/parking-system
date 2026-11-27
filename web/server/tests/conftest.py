@@ -9,7 +9,7 @@ random future day, so runs do not interfere with each other or with the demo dat
 
 Users: every test user is a new row of app_user inserted here directly (not through the API) with the
 argon2id hash of TEST_PASSWORD, then logged in through POST /v1/auth/login; requests carry its token in
-`Authorization: Bearer`. The hash was made once by `uv run scripts/hash_password.py test-pass`.
+`Authorization: Bearer`. The hash was made once by `uv run tools/hash_password.py test-pass`.
 """
 
 import os

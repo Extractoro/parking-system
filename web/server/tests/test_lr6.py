@@ -48,7 +48,7 @@ def body(level: str, day, hour: int = 10, spot_type: str | None = None) -> dict:
 
 
 def test_1_client_v1_requests_work_on_the_new_server(db):
-    """O6.2: the saved requests of client N (docs/client-v1.json) as an ordinary user against N+1."""
+    """O6.2: the saved requests of client N (contracts/client-v1.json) as an ordinary user against N+1."""
     user = make_user(db)
     results = compat_replay.replay(BASE, user.token, log=lambda _: None)
     assert [r["name"] for r in results if not r["ok"]] == [], [r for r in results if not r["ok"]]

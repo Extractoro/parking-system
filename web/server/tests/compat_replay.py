@@ -1,4 +1,4 @@
-"""Replay of the saved requests of an older client (docs/client-v1.json, O6.2; the format is described below).
+"""Replay of the saved requests of an older client (contracts/client-v1.json, O6.2; the format is described below).
 
 Used by test_lr6.py and by `experiments/web_lr6.py replay`. Every step is sent with the token of an ordinary
 user; the answer must have the expected status, every field of `fields` (a dotted path, `items.0.id`) and,
@@ -12,7 +12,7 @@ from typing import Any
 
 import httpx
 
-FILE = Path(__file__).resolve().parents[3] / "docs" / "client-v1.json"
+FILE = Path(__file__).resolve().parents[3] / "contracts" / "client-v1.json"
 
 _MISSING = object()
 

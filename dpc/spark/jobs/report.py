@@ -107,7 +107,7 @@ def _get(base: str, path: str) -> Any:
 
 
 def stage_metrics(spark: SparkSession) -> list[dict[str, Any]]:
-    """Task metrics of every complete stage of this application (as dpc/tools/spark_stages.py)."""
+    """Task metrics of every complete stage of this application (as tools/spark_stages.py)."""
     base, app = spark.sparkContext.uiWebUrl, spark.sparkContext.applicationId
     if not base:
         return []

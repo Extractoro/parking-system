@@ -42,7 +42,7 @@ from .jsonlog import log
 from .problems import Problem
 
 FINAL = ("done", "rejected", "failed")
-# ISO 8601 UTC with Z and milliseconds (guide DPC 1.5), fixed in dpc/openapi.yaml
+# ISO 8601 UTC with Z and milliseconds (guide DPC 1.5), fixed in contracts/dpc.openapi.yaml
 EVENT_TIME_RE = r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$"
 _PLATE_JUNK = re.compile(r"[\s-]+")
 TIMING_KEEP = 100_000  # time marks of the last N requests are kept in memory

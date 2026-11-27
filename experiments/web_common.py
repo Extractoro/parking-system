@@ -4,7 +4,7 @@
 
 WEB_BASE (http://localhost:8080), APP_A (:8001), APP_B (:8002) and TEST_DATABASE_URL can be overridden.
 Every experiment books hours of its own random future days and its own new users. Since Web lab 3 a
-new user is inserted with the argon2id hash of TEST_PASSWORD (made by `uv run scripts/hash_password.py
+new user is inserted with the argon2id hash of TEST_PASSWORD (made by `uv run tools/hash_password.py
 test-pass`) and logged in; requests send its token in `Authorization: Bearer` (X-User-Id is refused).
 """
 

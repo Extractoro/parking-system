@@ -8,7 +8,7 @@
 
 `{event_id, garage_id, plate, direction: in|out, event_time}`; `event_time` - ISO 8601 UTC з мілісекундами й `Z`.
 `event_id` - логічна подія (`e00000001`…), повторна доставка зберігає і його, і вміст. Опис генератора комплекту -
-`dpc/tools/generator/events.c09.json` (seed 1009), поле `plate` - функція `plate` ЛР4 (`columns.c09.py`).
+`tools/generator/events.c09.json` (seed 1009), поле `plate` - функція `plate` ЛР4 (`columns.c09.py`).
 
 | Набір | Рядків | Подій | Що змінено |
 |---|---|---|---|

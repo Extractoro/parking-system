@@ -6,7 +6,7 @@
             the a priori bounds of each method, ratios E(n)/E(2n)
   modes     O2.4: 5 runs of none / lock / local on 4 processes (+ none on 2 and 1 processes)
   bench     O2.3: p = 1, 2, 4, --runs (5) each, round-robin, block --block (default of the service);
-            CSV workers,seconds for dpc/tools/bench_table.py and the timing of every run
+            CSV workers,seconds for tools/bench_table.py and the timing of every run
   health    /health 10 per second on its own connection while p = 4 computes (--seconds 20)
 
 Outputs go to results/dpc-lr2/. DPC_BASE (http://localhost:8000), API_TOKEN (dev-token).

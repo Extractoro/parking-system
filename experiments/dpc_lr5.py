@@ -14,7 +14,7 @@ Every run goes through the service `stream` itself: the script recreates it with
 STREAM_EVENTS_FILE, STREAM_WATERMARK_MINUTES, TRACK_EVENTS (compose.yaml), so the failure of O5.4 is literally
 `docker compose kill stream`. An independent run first gets an empty topic barrier-events-<run> (1 partition),
 no checkpoint /data/checkpoints/<run> and no rows of <run>. The events are sent from the host
-(localhost:9094) in file order, key garage_id, like dpc/tools/jsonl_to_kafka.py, and the send time of every
+(localhost:9094) in file order, key garage_id, like tools/jsonl_to_kafka.py, and the send time of every
 event is kept (converted to the clock of PostgreSQL, which writes panel_window.written_at).
 From the repository root:
 
@@ -293,7 +293,7 @@ def cmd_main(args: argparse.Namespace) -> None:
 
 def cmd_control(args: argparse.Namespace) -> None:
     """The control example of the kit (15-minute windows, key renamed to garage_id) through the stream itself."""
-    expected = json.loads((Path(__file__).resolve().parents[1] / "dpc" / "tools" / "generator" / "control"
+    expected = json.loads((Path(__file__).resolve().parents[1] / "tools" / "generator" / "control"
                            / "expected.json").read_text(encoding="utf-8"))
     r = independent_run("control", "control", args.pace_ms, window=15)
     want = sorted((e["window_start"], e["gate_id"], e["window_end"], e["in"], e["out"]) for e in expected)

@@ -20,7 +20,7 @@ flowchart LR
 
 ## Дані (О4.1)
 
-Генератор комплекту (`dpc/tools/generator/generate_history.py`) з описом `spec.c09.json` і функціями `columns.c09.py`.
+Генератор комплекту (`tools/generator/generate_history.py`) з описом `spec.c09.json` і функціями `columns.c09.py`.
 Довідник `garages(garage_id, name, city, tariff_minor_per_hour)` - 10 паркінгів, перший - гарячий ключ `mall`
 (торговий центр), тарифи `mall` 3000 і `center` 4000 коп./год як у демоданих. Факти `history(session_id, garage_id,
 plate, entered, minutes, amount_minor)`: `garage_id` - посилання на довідник з часткою `mall` 0.45, `entered` - момент

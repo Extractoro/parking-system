@@ -1,4 +1,4 @@
-// HTTP client of the DPC api (dpc/openapi.yaml): barrier entries, the garage occupancy and the
+// HTTP client of the DPC api (contracts/dpc.openapi.yaml): barrier entries, the garage occupancy and the
 // parallel integral of lab 2 (/v1/compute), the Spark report of lab 4 (/v1/reports/main), the tariff manager of
 // lab 6 (/v1/coordinator, /v1/tariff, /v1/history, /v1/history/check).
 // The DPC api is called directly on :8000 with the API token (Authorization: Bearer); CORS allows

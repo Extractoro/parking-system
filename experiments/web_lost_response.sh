@@ -23,7 +23,7 @@ BODY="{\"level_id\":\"mall-1\",\"from_hour\":\"$FROM\",\"hours\":2,\"plate\":\"L
 FREE_SQL="SELECT coalesce(string_agg(free::text, ',' ORDER BY hour), 'no rows yet (free = 40)') FROM level_hour
           WHERE level_id = 'mall-1' AND hour >= '$FROM'::timestamptz AND hour < '$FROM'::timestamptz + interval '2 hours'"
 
-# since Web lab 3: a new user with the argon2id hash of "test-pass" (scripts/hash_password.py), logged in
+# since Web lab 3: a new user with the argon2id hash of "test-pass" (tools/hash_password.py), logged in
 PASS_HASH='$argon2id$v=19$m=65536,t=3,p=4$vkhUgKZZXM9rBCOVlAgdlw$ERIz1Kb2NiHHSPcjNM6xUMfUt5DOgsrB4XycURHXs74'
 psql -c "INSERT INTO app_user (id, login, role, password_hash) VALUES ('$USER_ID', '$USER_ID', 'user', '$PASS_HASH')" >/dev/null
 TOKEN=$(curl -sS --max-time 10 -X POST http://localhost:8080/v1/auth/login -H 'Content-Type: application/json' \

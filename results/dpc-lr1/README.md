@@ -46,7 +46,7 @@ AND occupied <= spots)` у таблиці - другий захист.
 ```bash
 docker compose up -d api
 uv run --no-project --python 3.13 --with pytest --with httpx --with "psycopg[binary]" pytest dpc/api/tests -v
-npx @redocly/cli lint dpc/openapi.yaml
+npx @redocly/cli lint contracts/dpc.openapi.yaml
 ```
 
 Тести (`dpc/api/tests/test_lr1.py`, 13) працюють проти запущеного стенда; кожен створює власний тестовий
@@ -66,7 +66,7 @@ Windows (поза Compose) і звертаються до `localhost:8000`. Сц
 | Дослід | Режим і команда | Дані | Що видно |
 |---|---|---|---|
 | Повна черга (О1.2) | `QUEUE_CAPACITY=50 WORKERS=4`, `experiments/dpc_lr1_overload.py` | 60 клієнтів aiohttp без пауз 30 с; `/health` 10 разів/с з окремого процесу | 42659 POST за 30 с: 396×202, 42263×429; `queue_length` ≥ 48 у 51 з 60 замірів, `in_flight` max 4; `/health` 300 замірів: p50 6.4, **p95 52.6**, p99 78.0, max 119.8 мс, усі 200. `results/dpc-lr1/overload.{txt,json}` |
-| Повна черга, засіб комплекту | `uv run --no-project --python 3.14 python dpc/tools/load.py http://127.0.0.1:8000/v1/entries experiments/dpc_entry_body.json --requests 6000 --concurrency 60` | 6000 запитів, 60 потоків | 600.7 запитів/с: 159×202, 5841×429. `results/dpc-lr1/load-tool.txt` |
+| Повна черга, засіб комплекту | `uv run --no-project --python 3.14 python tools/load.py http://127.0.0.1:8000/v1/entries experiments/dpc_entry_body.json --requests 6000 --concurrency 60` | 6000 запитів, 60 потоків | 600.7 запитів/с: 159×202, 5841×429. `results/dpc-lr1/load-tool.txt` |
 | Гонка за паркінг (О1.4) | `WORKERS=8`, `RESOURCE_MODE=unsafe`, потім `locked`; `experiments/dpc_lr1_race.py` | 40 авто, 200 запитів (в'їзд, після прийнятого - виїзд) | див. таблицю нижче. `results/dpc-lr1/race.{txt,json}` |
 | Час виконання (О1.5) | типові, `experiments/dpc_lr1_timing.py` | 300 запитів, 20 клієнтів, опитування GET кожні 50 мс | див. таблицю нижче. `results/dpc-lr1/timing.{txt,json}` |
 | Зупинка з повною чергою (Д1.4) | типові, `experiments/dpc_lr1_drain.py` | 80 одночасних POST, одразу `docker compose stop api`, проба POST кожні 100 мс | 54×202 + 26×429; черга 50, обробляються 4; 35×503 `Retry-After=5` під час зупинки; `api.draining queued=46 processing=4` → `api.drained count=50 seconds=4.0` → `api.stopped`; зупинка 8.8 с, код виходу 0; усі 61 прийнятий запит (54 + 7, прийняті пробою до сигналу) - `done` 5, `rejected/full` 56, і так само після `docker compose start api`. `results/dpc-lr1/drain.txt` |

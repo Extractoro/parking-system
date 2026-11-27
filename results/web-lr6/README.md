@@ -16,7 +16,7 @@
 | 0 | версія N скрізь | `APP_TAG=lr5 docker compose up -d --no-deps ...` | N | `step0-before.txt` |
 | 1 expand | 012: `level.ev_spots int NOT NULL DEFAULT 0 CHECK (>= 0)`, `level_hour_ev`, `booking.spot_type text NULL` | `migrate.sh --to 012` під N | N, N+1 | `step1-expand.txt` |
 | 2 код N+1 | пише `spot_type` завжди, читає `COALESCE(spot_type, 'regular')`; EV лише з прапорцем | `rolling-update.sh` (7 сервісів) | N, N+1 | `step2-code.txt` |
-| 3 backfill | `scripts/backfill_spot_type.py`: NULL → `regular` порціями по 1000, пауза 0.5 с | коли всі записувачі - N+1 | N+1 (і N, PC-32) | `step3-backfill.txt` |
+| 3 backfill | `tools/backfill_spot_type.py`: NULL → `regular` порціями по 1000, пауза 0.5 с | коли всі записувачі - N+1 | N+1 (і N, PC-32) | `step3-backfill.txt` |
 | 4 constraint | 013 `DEFAULT 'regular'` + `NOT NULL NOT VALID`, 014 `VALIDATE`, 015 `IN ('regular','ev')` | `migrate.sh --to 013/014/015`, `--list` після кожного | N+1 (і N) | `step4-constraint.txt` |
 | 5 дані й прапорець | 905: `mall-1.ev_spots = 6`; `SELECT count(*) ... WHERE spot_type IS NULL` = 0; `ev-booking` on | `migrate.sh`; `flags.json` | лише N+1 | `step5-data.txt` |
 | 6 contract | нічого не видаляється | - | - | - |
@@ -28,7 +28,7 @@ Contract не потрібен: жодне старе поле не застар
 Результати кроків (усе з `results/web-lr6/`):
 
 - Крок 1: `--list` до - останній застосований 011; після - `applied 012_web_ev_expand.sql`; клієнт N проти N на
-  розширеній схемі - усі 8 кроків `docs/client-v1.json` ok.
+  розширеній схемі - усі 8 кроків `contracts/client-v1.json` ok.
 - Крок 2: заміна 7 сервісів за 86 с; обидва екземпляри повертають `features.ev_booking = false` і `ev_spots` у рівнях;
   клієнт N проти N+1 - 8/8 ok, створене бронювання `spot_type = regular`; у базі 1417 рядків NULL (записані N) і 1 `regular`.
 - Крок 3: `bookings: 1418, NULL: 1417` → порція 1: 1000, порція 2: 417, 1.1 с; повторний запуск - 0 порцій.
@@ -42,7 +42,7 @@ Contract не потрібен: жодне старе поле не застар
 
 ## Межа повернення попередньої версії
 
-Повернути N можна до кроку 5 (`APP_TAG=lr5 BUILD=0 sh web/tools/rolling-update.sh app-a app-b`), дані сумісні:
+Повернути N можна до кроку 5 (`APP_TAG=lr5 BUILD=0 sh tools/rolling-update.sh app-a app-b`), дані сумісні:
 N не читає нових колонок, а її вставка без `spot_type` отримує `DEFAULT 'regular'` (013, PC-32).
 
 Перевірка після кроку 4 (`rollback-to-n.txt`): app-a, app-b - `project-web:lr5`, каталог без `features`; клієнт N:
@@ -64,7 +64,7 @@ N не читає нових колонок, а її вставка без `spot
 
 ## Сумісність (О6.2)
 
-`docs/client-v1.json` (формат описано в `web/server/tests/compat_replay.py`, для `check --replay`) - запити клієнта N від імені
+`contracts/client-v1.json` (формат описано в `web/server/tests/compat_replay.py`, для `check --replay`) - запити клієнта N від імені
 звичайного користувача: каталог, години, список, створення без `spot_type` (center-1, 2027-11-25 10:00, рік
 наперед), повтор з тим самим ключем (`same_id_as`), читання, зміна номера (`if_match_from`), скасування останнім
 кроком. Тест `web/server/tests/test_lr6.py::test_1` надсилає їх до N+1 і перевіряє статуси, поля й `spot_type =

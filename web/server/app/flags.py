@@ -2,7 +2,7 @@
 
     POST {FLAGS_URL}/ofrep/v1/evaluate/flags/<key>  {"context": {}}  -> 200 {"key", "value", "variant", "reason"}
 
-The file web/configs/flags/flags.json is the source; flagd rereads it when it changes. Each process keeps
+The file infra/flags/flags.json is the source; flagd rereads it when it changes. Each process keeps
 the answer FLAGS_CACHE_S seconds (5), so a switch reaches every instance within that time and a request
 does not wait for flagd. flagd unreachable, a timeout, an unknown flag or a value that is not a boolean ->
 the flag counts as OFF (the safe value: the new behaviour stays off, the old one keeps working); the

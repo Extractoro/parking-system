@@ -12,7 +12,7 @@ Your work goes into new modules that you include below. Where each lab plugs in:
                     (notifications.py); the gateway itself is app/gateway.py
   O6.1, O6.3        spot_type and EV spots behind the flag ev-booking (bookings.py, catalog.py, flags.py);
                     SIGTERM: app/shutdown.py, installed below, drains the process (see its docstring)
-The contract of all routes is web/openapi.yaml.
+The contract of all routes is contracts/web.openapi.yaml.
 """
 
 from collections.abc import AsyncIterator

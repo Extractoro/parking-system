@@ -1,6 +1,6 @@
 """GET /metrics in the Prometheus text format: requests by route and status, response time.
 
-Prometheus (configs/prometheus) reads it; Grafana shows the dashboard "Web project".
+Prometheus (infra/prometheus) reads it; Grafana shows the dashboard "Web project".
 """
 
 import threading

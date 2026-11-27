@@ -4,7 +4,7 @@ Run from the repository root against the stand, output to results/web-lr6/:
     uv run --no-project --python 3.13 --with httpx --with "psycopg[binary]" --with websockets \
         python experiments/web_lr6.py <what> [options] | tee results/web-lr6/<what>.txt
 
-  replay [--base URL]   the saved requests of client N (docs/client-v1.json) as an ordinary user
+  replay [--base URL]   the saved requests of client N (contracts/client-v1.json) as an ordinary user
   versions              which image every Web service runs (docker inspect) and GET /health of app-a, app-b
   nulls                 the SQL check of the data before the flag: bookings with spot_type IS NULL, by value
   flag                  the flag ev-booking as each instance sees it (catalog features), and an EV booking
@@ -18,7 +18,7 @@ Run from the repository root against the stand, output to results/web-lr6/:
                         stop gateway-a while every user books 3 times (1012 in portions, each client reads all);
                         docker compose stop worker while it handles an entry (finished, committed, not read again)
   rolling [--minutes 3] O6.4: load (bookings with Idempotency-Key, list, catalog, cancel) + a connected
-                        notification client while web/tools/rolling-update.sh replaces app-a, app-b, gateway-a,
+                        notification client while tools/rolling-update.sh replaces app-a, app-b, gateway-a,
                         gateway-b, worker, publisher, relay one by one; counts and the client's feed
 
 Every run makes its own users (and its own garage t6-xxxx where it books), written straight into the database
@@ -533,10 +533,10 @@ async def exp_rolling(minutes: float, tag: str) -> None:
     started = time.monotonic()
     workers = [asyncio.create_task(worker(n)) for n in range(8)]
     await asyncio.sleep(15)
-    say(f"$ APP_TAG={tag} BUILD=0 sh web/tools/rolling-update.sh   (load running for 15 s)")
+    say(f"$ APP_TAG={tag} BUILD=0 sh tools/rolling-update.sh   (load running for 15 s)")
     t_roll = time.monotonic() - T0
     proc = await asyncio.create_subprocess_shell(
-        "sh web/tools/rolling-update.sh", env={**ENV, "APP_TAG": tag, "BUILD": "0"},
+        "sh tools/rolling-update.sh", env={**ENV, "APP_TAG": tag, "BUILD": "0"},
         stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)
     assert proc.stdout is not None
     async for raw in proc.stdout:
