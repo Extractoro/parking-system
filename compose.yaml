@@ -6,8 +6,8 @@
 #
 # Profiles (the default set must fit into memory; see README.md, section 5):
 #   (none)          core of both courses
-#   observability   prometheus, grafana, kafka-ui, otel-collector, jaeger
-#   extras          redis, keycloak, ray-worker-extra, spark-history
+#   observability   prometheus, grafana, kafka-ui
+#   extras          ray-worker-extra, spark-history
 #   tools           generator (DPC lab 4 data, one-off: docker compose run --rm generator)
 # Example: docker compose --profile observability up -d
 
@@ -21,13 +21,8 @@ x-server: &server
     DATABASE_URL: postgresql://app:app@postgres:5432/app
     KAFKA_BOOTSTRAP: broker:9092
     EXTERNAL_URL: http://external-sim:8000
-    REDIS_URL: redis://redis:6379/0
     FLAGS_URL: http://flags:8016
-    OIDC_ISSUER: http://localhost:8180/realms/project
-    OIDC_INTERNAL_URL: http://keycloak:8180/realms/project
     CLIENT_ORIGIN: ${WEB_CLIENT_ORIGIN:-http://localhost:5173}
-    OTEL_ENABLED: ${OTEL_ENABLED:-off}
-    OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
     INVARIANT_MODE: ${INVARIANT_MODE:-protected}
     POOL_SIZE: ${POOL_SIZE:-10}
     RATE_LIMIT_PER_MIN: ${RATE_LIMIT_PER_MIN:-120}
@@ -224,7 +219,7 @@ services:
     restart: "no"
 
   # ===========================================================================================
-  # Web: nginx :8080 -> app-a/app-b(/app-canary), gateways, outbox publisher, worker, relay, router
+  # Web: nginx :8080 -> app-a/app-b(/app-canary), gateways, outbox publisher, worker, relay
   # ===========================================================================================
   app-a:
     <<: *server
@@ -303,17 +298,6 @@ services:
       DPC_URL: http://api:8000
       DPC_TOKEN: ${API_TOKEN:-dev-token}
     depends_on: *after-broker
-  router:
-    <<: *server
-    command:
-      - "python"
-      - "-m"
-      - "app.router"
-    environment:
-      <<: *server-env
-      INSTANCE: router
-      GROUP_ID: router
-    depends_on: *after-broker
   gateway-a:
     <<: *server
     command:
@@ -385,28 +369,6 @@ services:
     ports:
       - "${FLAGS_PORT:-8099}:8016"
     restart: unless-stopped
-
-  redis:
-    profiles: ["extras"]
-    image: redis:8.10.2
-    ports:
-      - "${REDIS_PORT:-6379}:6379"
-  keycloak:
-    profiles: ["extras"]
-    image: quay.io/keycloak/keycloak:26.8.1
-    command:
-      - "start-dev"
-      - "--import-realm"
-      - "--http-port=8180"
-      - "--hostname=http://localhost:8180"
-      - "--hostname-backchannel-dynamic=true"
-    environment:
-      KC_BOOTSTRAP_ADMIN_USERNAME: admin
-      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
-    volumes:
-      - ./web/configs/keycloak:/opt/keycloak/data/import:ro
-    ports:
-      - "8180:8180"
 
   # ===========================================================================================
   # DPC: api :8000, Ray, Spark (batch + stream), etcd + coordinators
@@ -590,16 +552,6 @@ services:
     depends_on:
       broker:
         condition: service_healthy
-  otel-collector:
-    profiles: ["observability"]
-    image: otel/opentelemetry-collector:0.163.1
-    volumes:
-      - ./web/configs/otel/collector.yaml:/etc/otelcol/config.yaml:ro
-  jaeger:
-    profiles: ["observability"]
-    image: jaegertracing/jaeger:2.22.0
-    ports:
-      - "${JAEGER_PORT:-16686}:16686"
   prometheus:
     profiles: ["observability"]
     image: prom/prometheus:v3.15.0

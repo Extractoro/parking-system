@@ -21,15 +21,9 @@ STATEMENT_TIMEOUT_MS = _int("STATEMENT_TIMEOUT_MS", 2000)
 
 KAFKA_BOOTSTRAP = os.environ.get("KAFKA_BOOTSTRAP", "localhost:9094")
 GROUP_ID = os.environ.get("GROUP_ID", INSTANCE)
-REDIS_URL = os.environ.get("REDIS_URL", "redis://localhost:6379/0")
 EXTERNAL_URL = os.environ.get("EXTERNAL_URL", "http://localhost:8090")
 FLAGS_URL = os.environ.get("FLAGS_URL", "http://localhost:8099")
-OIDC_ISSUER = os.environ.get("OIDC_ISSUER", "http://localhost:8180/realms/project")
-OIDC_INTERNAL_URL = os.environ.get("OIDC_INTERNAL_URL", OIDC_ISSUER)
 CLIENT_ORIGIN = os.environ.get("CLIENT_ORIGIN", "http://localhost:8081")
-
-OTEL_ENABLED = os.environ.get("OTEL_ENABLED", "off") == "on"
-OTEL_ENDPOINT = os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT", "http://localhost:4318")
 
 # experiment modes: what each value changes is yours to write
 INVARIANT_MODE = os.environ.get("INVARIANT_MODE", "protected")

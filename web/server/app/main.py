@@ -12,7 +12,7 @@ Your work goes into new modules that you include below. Where each lab plugs in:
                     (notifications.py); the gateway itself is app/gateway.py
   O6.1, O6.3        spot_type and EV spots behind the flag ev-booking (bookings.py, catalog.py, flags.py);
                     SIGTERM: app/shutdown.py, installed below, drains the process (see its docstring)
-The contract of all routes is your openapi.yaml (start from openapi.example.yaml).
+The contract of all routes is web/openapi.yaml.
 """
 
 from collections.abc import AsyncIterator
@@ -24,7 +24,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from . import (
     auth,
     bookings,
-    cache,
     catalog,
     config,
     db,
@@ -36,7 +35,6 @@ from . import (
     problems,
     service,
     shutdown,
-    telemetry,
     tickets,
 )
 from .jsonlog import log
@@ -50,7 +48,6 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     log("app.started")
     yield
 
-    await cache.close()
     await flags.close()
     await db.close_pool()
     shutdown.report_stopped()
@@ -64,7 +61,6 @@ middleware.install(app)
 problems.install(app)
 app.include_router(service.router)
 app.include_router(metrics.router)
-telemetry.install(app)
 app.include_router(auth.router)
 app.include_router(catalog.router)
 app.include_router(bookings.router)

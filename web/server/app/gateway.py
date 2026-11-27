@@ -37,7 +37,7 @@ from datetime import UTC, datetime
 from aiokafka.structs import ConsumerRecord
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 
-from . import broker, config, db, events, lifecycle, metrics, middleware, problems, service, shutdown, telemetry
+from . import broker, config, db, events, lifecycle, metrics, middleware, problems, service, shutdown
 from .jsonlog import log
 from .users import token_hash
 
@@ -169,7 +169,6 @@ middleware.install(app)
 problems.install(app)
 app.include_router(service.router)
 app.include_router(metrics.router)
-telemetry.install(app)
 
 
 async def redeem(ticket: str) -> dict | None:
