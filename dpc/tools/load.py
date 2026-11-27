@@ -6,7 +6,7 @@ Standard library only.
 
 Run from the project root:
 
-    python tools/load.py http://localhost:8000/v1/returns tools/body.example.json --requests 400 --concurrency 60
+    python tools/load.py http://localhost:8000/v1/entries experiments/dpc_entry_body.json --requests 400 --concurrency 60
     python tools/load.py http://localhost:8000/health --method GET --requests 200 --concurrency 20
 
 The body template is JSON; placeholders in its strings are replaced per request:

@@ -1,5 +1,5 @@
-# Contract of the Web part of C09 «Паркінги» (OpenAPI 3.1). Built from openapi.example.yaml of the kit:
-# the service routes (/health ... /v1/ws) are kept as in the example; /v1/auth/*, /v1/me are implemented
+# Contract of the Web part of C09 «Паркінги» (OpenAPI 3.1). The service routes
+# (/health ... /v1/ws) are those of the Web kit; /v1/auth/*, /v1/me are implemented
 # in lab 3 (opaque token in Authorization: Bearer), the WebSocket routes in lab 5. X-User-Id is not accepted.
 # Request examples (normal, scarce, missing) refer to the demo data migrations/900_c09_seed.sql (+901 names).
 openapi: 3.1.0

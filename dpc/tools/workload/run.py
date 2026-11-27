@@ -1,7 +1,7 @@
 """Run your HTTP scenario many times and record what the client saw (Python 3.14, standard library).
 
-A scenario is your Python file with a function scenario(ctx) (example: tools/workload/
-scenario.example.py); the optional validate(bases, settings) checks the settings before the run.
+A scenario is your Python file with a function scenario(ctx) (the scenarios
+are in experiments/); the optional validate(bases, settings) checks the settings before the run.
 Run from the project root:
 
     uv run --no-project --python 3.14 python tools/workload/run.py tools/workload/my-scenario.py \\

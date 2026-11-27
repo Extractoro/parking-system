@@ -1,4 +1,4 @@
-# AsyncAPI 3.0 description of the events of C09 «Паркінги» (Web part, labs 4-5), from asyncapi.example.yaml.
+# AsyncAPI 3.0 description of the events of C09 «Паркінги» (Web part, labs 4-5).
 # Events are CloudEvents 1.0 in the structured mode (D4.1). Check: npx @asyncapi/cli validate web/asyncapi.yaml
 asyncapi: 3.0.0
 info:
