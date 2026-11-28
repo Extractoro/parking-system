@@ -20,7 +20,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 COPY services/common/parking_common services/common/parking_common
 COPY services/web/parking_web services/web/parking_web
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen --no-dev --package parking-web --no-editable
+    uv sync --frozen --no-dev --package parking-web --reinstall-package parking-web --reinstall-package parking-common
 RUN mkdir -p /faults
 
 EXPOSE 8000

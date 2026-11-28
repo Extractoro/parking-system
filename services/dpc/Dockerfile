@@ -20,7 +20,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 COPY services/common/parking_common services/common/parking_common
 COPY services/dpc/parking_dpc services/dpc/parking_dpc
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen --no-dev --package parking-dpc --no-editable
+    uv sync --frozen --no-dev --package parking-dpc --reinstall-package parking-dpc --reinstall-package parking-common
 RUN mkdir -p /data /faults
 
 EXPOSE 8000
