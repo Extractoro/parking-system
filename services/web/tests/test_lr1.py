@@ -198,6 +198,22 @@ def test_8_past_start_is_rejected_current_hour_allowed(api, users):
     assert r.status_code in (201, 409), r.text  # 409 only if the real current hour is full
 
 
+def test_8b_without_from_hour_the_booking_starts_at_the_current_hour(api, users):
+    """from_hour is optional (the joint scenario of checks.yaml): the current hour, with the same checks."""
+    before = datetime.now(UTC).replace(minute=0, second=0, microsecond=0)
+    r = api.post("/v1/bookings", json={"level_id": "center-1", "hours": 1, "plate": "NOW0001"},
+                 headers=headers(users[1]))
+    after = datetime.now(UTC).replace(minute=0, second=0, microsecond=0)
+    assert r.status_code in (201, 409), r.text  # 409 only if the real current hour is full
+    if r.status_code == 201:
+        start = datetime.fromisoformat(r.json()["from_hour"]).astimezone(UTC)
+        assert start in (before, after), r.text
+        assert r.json()["hours"] == 1
+    r = api.post("/v1/bookings", json={"level_id": "center-1", "hours": 0, "plate": "NOW0001"},
+                 headers=headers(users[1]))
+    assert r.status_code == 422, r.text
+
+
 def test_9_closed_level_takes_no_new_bookings(api, db, day, users):
     """Decision B8/M8: a closed level answers 409 level-closed; nothing is reserved."""
     off = local_offset(api, "center-1", day)

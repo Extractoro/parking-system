@@ -30,8 +30,9 @@ def _strip(v: object) -> object:
 
 class BookingCreate(BaseModel):
     level_id: str = Field(min_length=1, max_length=64)
-    # ISO 8601 with an offset; must be the start of an hour (in UTC and so in any whole-hour zone)
-    from_hour: AwareDatetime
+    # ISO 8601 with an offset; must be the start of an hour (in UTC and so in any whole-hour zone).
+    # Optional: without it the booking starts at the current hour (the joint scenario of checks.yaml).
+    from_hour: AwareDatetime | None = None
     hours: int = Field(ge=1, le=MAX_HOURS, strict=True)
     plate: str = Field(min_length=2, max_length=12)
     # lab 6: optional; a client of version N does not send it and books a regular spot.
@@ -40,7 +41,9 @@ class BookingCreate(BaseModel):
 
     @field_validator("from_hour")
     @classmethod
-    def _start_of_hour(cls, v: datetime) -> datetime:
+    def _start_of_hour(cls, v: datetime | None) -> datetime | None:
+        if v is None:
+            return v
         # checked on the instant, not on the wall clock: 10:00+05:30 is 04:30 UTC, not an hour start
         utc = v.astimezone(UTC)
         if utc.minute or utc.second or utc.microsecond:

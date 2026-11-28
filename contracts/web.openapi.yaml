@@ -1281,7 +1281,6 @@ components:
       type: object
       required:
         - level_id
-        - from_hour
         - hours
         - plate
       properties:
@@ -1290,7 +1289,10 @@ components:
         from_hour:
           type: string
           format: date-time
-          description: Початок години з зоною (хвилини й секунди = 0)
+          description: |
+            Початок години з зоною (хвилини й секунди = 0). Необов'язкове: без нього бронювання починається з
+            поточної години (у зоні паркінгу, ті самі правила й перевірки); так бронює спільний сценарій
+            `checks.yaml`, який не знає поточного часу.
         hours:
           type: integer
           minimum: 1

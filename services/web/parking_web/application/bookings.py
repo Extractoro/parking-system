@@ -103,12 +103,13 @@ async def _reserve_unprotected(conn: AsyncConnection, level_id: str, start: date
         await repo.write_hour_free(conn, level_id, r["hour"], r["free"] - 1)
 
 
-async def create(conn: AsyncConnection, level_id: str, from_hour: datetime, hours: int, plate: str, spot_type: str,
-                 user_id: str, ev_allowed: bool = False) -> Outcome:
-    """The operation itself; runs inside the transaction of the idempotency key."""
+async def create(conn: AsyncConnection, level_id: str, from_hour: datetime | None, hours: int, plate: str,
+                 spot_type: str, user_id: str, ev_allowed: bool = False) -> Outcome:
+    """The operation itself; runs inside the transaction of the idempotency key. Without from_hour the booking
+    starts at the current hour (whole-hour zones: the same instant in the zone of the garage)."""
     if spot_type == "ev" and not ev_allowed:
         raise _invalid("body.spot_type", "EV spots cannot be booked yet (the feature is turned off)")
-    start = from_hour.astimezone(UTC)
+    start = (from_hour or rules.current_hour(datetime.now(UTC))).astimezone(UTC)
     end = start + timedelta(hours=hours)
     booking_id = str(uuid.uuid4())
 
