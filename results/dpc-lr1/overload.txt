@@ -1,10 +1,11 @@
 
 == O1.2: 6000 entries from 60 senders (tools/load.py) and /health from one sender at the same time
-6000 requests, 60 parallel, 11.12 s, 539.6 req/s
-statuses: 202 x 155, 429 x 5845
-client latency, ms: p50 89, p95 247, p99 392, max 651
+-- the stream of lab 5: 1 running
+6000 requests, 60 parallel, 35.06 s, 171.1 req/s
+statuses: 202 x 318, 429 x 5682
+client latency, ms: p50 298, p95 706, p99 1232, max 1792
 -- /health meanwhile:
-1500 requests, 1 parallel, 8.05 s, 186.4 req/s
+1500 requests, 1 parallel, 43.92 s, 34.2 req/s
 statuses: 200 x 1500
-client latency, ms: p50 3, p95 14, p99 34, max 140
-{'queue_length': 24, 'queue_capacity': 50, 'rejected': 5845, 'responses': {'200': 9518, '202': 188, '429': 5847}, 'latency_ms': {'p50': 0.1, 'p95': 24.8, 'p99': 52.8}}
+client latency, ms: p50 9, p95 109, p99 470, max 1213
+{'queue_length': 0, 'queue_capacity': 50, 'rejected': 5682, 'responses': {'200': 4141, '202': 319, '404': 11, '429': 5682, '500': 1}, 'latency_ms': {'p50': 0.3, 'p95': 151.7, 'p99': 244.5}}

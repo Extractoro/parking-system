@@ -265,13 +265,12 @@ marks() { curl -s -H "$AUTH" "$DPC/v1/entries?garage_id=$1&limit=100" | py marks
 
 dpc_lr1_overload() {
   say "O1.2: 6000 entries from 60 senders (tools/load.py) and /health from one sender at the same time"
-  docker compose stop stream >/dev/null 2>&1  # the Spark stream of lab 5 keeps Kafka busy; not part of lab 1
+  echo "-- the stream of lab 5: $(docker compose ps --status running --services | grep -cx stream) running"
   $LOAD $API/health --method GET --requests 1500 --concurrency 1 > runs/health-$STAMP.txt 2>&1 &
   sleep 2
   $LOAD $API/v1/entries /experiments/dpc/load_entry.json --requests 6000 --concurrency 60 --token "$TOKEN"
   wait; echo "-- /health meanwhile:"; cat runs/health-$STAMP.txt
   metrics queue_length queue_capacity rejected responses latency_ms
-  docker compose start stream >/dev/null 2>&1
 }
 
 dpc_lr1_race() {
