@@ -169,3 +169,4 @@ def test_docx_check_finds_dashes_put_in_by_word(tmp_path):
 def test_tag_url_from_remote(monkeypatch, remote, web):
     monkeypatch.setattr(build_report, "git", lambda *a: remote + "\n")
     assert build_report.tag_url("dpc", 3) == f"{web}/tree/dpc-lr3"
+    assert build_report.tag_url("dpc", 3, "review-2") == f"{web}/tree/review-2"

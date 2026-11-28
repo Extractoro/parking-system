@@ -177,8 +177,10 @@ def repo_url() -> str:
     return re.sub(r"\.git$", "", url).rstrip("/")
 
 
-def tag_url(course: str, lab: int) -> str:
-    return f"{repo_url()}/tree/{course}-lr{lab}"
+def tag_url(course: str, lab: int, tag: str | None = None) -> str:
+    """The tag of the lab (`<course>-lrN`), or `tag:` of the front matter when the code of all labs is
+    given by one later tag (review-2: the restructured repository)."""
+    return f"{repo_url()}/tree/{tag or f'{course}-lr{lab}'}"
 
 
 def listing(commit: str, rel: str, a: int, b: int) -> list[str]:
@@ -459,7 +461,7 @@ class Writer:
             p = self.paragraph()
             body_format(p)
             style_run(p.add_run("Повний код роботи: "))
-            style_run(p.add_run(tag_url(self.src.meta["course"], int(self.src.meta["lab"]))), size=Pt(12))
+            style_run(p.add_run(tag_url(self.src.meta["course"], int(self.src.meta["lab"]), self.src.meta.get("tag"))), size=Pt(12))
 
 
 # ---------------------------------------------------------------------------------------------

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Prepare the three things for DL: the archive of the lab tag, the PDF report and the tag link.
 #
-#   tools/report/submit.sh <web|dpc> <N>        e.g. tools/report/submit.sh web 2
+#   tools/report/submit.sh <web|dpc> <N> [tag]  e.g. tools/report/submit.sh web 2 review-2
 #
+# The tag is <course>-lrN by default; a later tag (review-2) gives the code of all labs at once.
 # Checks first: the working tree is clean, the tag <course>-lrN exists and is pushed to origin,
 # its page on GitHub answers, and the PDF report has exactly this tag link under "Код програми".
 # Writes submit/<course>-lrN/: parking-system-<course>-lrN.zip, "<Курс> ІТІНФ-23-2 ЛРN Титаренко Будник.pdf", link.txt.
@@ -11,7 +12,7 @@ set -euo pipefail
 
 die() { echo "submit: $*" >&2; exit 1; }
 
-[ $# -eq 2 ] || die "usage: tools/report/submit.sh <web|dpc> <N>"
+[ $# -eq 2 ] || [ $# -eq 3 ] || die "usage: tools/report/submit.sh <web|dpc> <N> [tag]"
 COURSE=$1; N=$2
 case "$COURSE" in
   web) TITLE=Web ;;
@@ -21,8 +22,9 @@ esac
 [[ "$N" =~ ^[1-6]$ ]] || die "lab number must be 1..6, not '$N'"
 
 cd "$(dirname "$0")/../.."
-TAG="$COURSE-lr$N"
-OUT="submit/$TAG"
+LAB="$COURSE-lr$N"
+TAG=${3:-$LAB}
+OUT="submit/$LAB"
 PDF="docs/reports/out/$TITLE ІТІНФ-23-2 ЛР$N Титаренко Будник.pdf"
 
 # 1. clean tree, tag exists locally and on origin
@@ -43,7 +45,7 @@ if [ "$CODE" != "200" ]; then
   die "the tag page $URL answers $CODE, not 200"
 fi
 
-[ -f "$PDF" ] || die "no $PDF (uv run tools/report/build_report.py docs/reports/$TAG.md --pdf)"
+[ -f "$PDF" ] || die "no $PDF (uv run tools/report/build_report.py docs/reports/$LAB.md --pdf)"
 
 # 5. the link in the PDF must be the tag link (checked before anything is written)
 LINKS=$(PYTHONIOENCODING=utf-8 uv run -q --no-project --python 3.13 --with pymupdf python -c '
@@ -56,7 +58,7 @@ print("\n".join(re.findall(r"Повний код роботи:\s*(\S+)", text)))
 # 2-4. archive, PDF, link
 rm -rf "$OUT"
 mkdir -p "$OUT"
-ZIP="$OUT/parking-system-$TAG.zip"
+ZIP="$OUT/parking-system-$LAB.zip"
 git archive --format=zip --prefix=parking-system/ -o "$ZIP" "$TAG"
 cp "$PDF" "$OUT/"
 printf '%s\n' "$URL" > "$OUT/link.txt"

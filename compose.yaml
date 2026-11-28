@@ -495,7 +495,7 @@ services:
       - "sh"
       - "-c"
       - "mkdir -p /data/spark-events && exec spark-submit --master spark://spark-master:7077 --conf spark.ui.port=4041 --conf
-        spark.cores.max=2 --conf spark.executor.memory=1g /jobs/stream.py"
+        spark.cores.max=1 --conf spark.executor.memory=1g /jobs/stream.py"
     # lab 5: the main run reads barrier-events (run main, checkpoint /data/checkpoints/main); the runs of the
     # experiments are separate containers of this service with their own topic, RUN_ID and checkpoint
     # (experiments/dpc_lr5.py, README section of DPC lab 5)
@@ -507,6 +507,7 @@ services:
       EVENTS_FILE: ${STREAM_EVENTS_FILE:-/data/events/normal.jsonl}
       WINDOW_MINUTES: ${WINDOW_MINUTES:-5}
       TRACK_EVENTS: ${TRACK_EVENTS:-0}
+      TRIGGER_SECONDS: ${STREAM_TRIGGER_SECONDS:-5}
     ports:
       - "${SPARK_STREAM_UI_PORT:-4041}:4041"
     depends_on:

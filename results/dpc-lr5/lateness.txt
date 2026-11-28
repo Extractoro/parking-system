@@ -1,14 +1,14 @@
 
 == O5.3: late.jsonl with the watermark of 2 and 5 minutes: events counted by the stream and by the batch
 queued 12001; acknowledged 12001; pending 0; errors 0
-scenarios {'passed': 1} statuses {'200': 7} p95_s 0.06945219996850938
-stream, watermark 2: 48 windows, 11430 events counted
-delay of the result from the first event after the window end, s: median 6.3, min 4.0, max 8.5 (48 windows)
-delay of the result from the event that closed it, s: median 3.9, min 2.1, max 6.0 (48 windows)
+scenarios {'passed': 1} statuses {'200': 8} p95_s 0.09884369996143505
+stream, watermark 2: 48 windows, 11982 events counted
+delay of the result from the first event after the window end, s: median 14.1, min 9.3, max 20.7 (48 windows)
+delay of the result from the event that closed it, s: median 11.5, min 9.3, max 17.8 (48 windows)
 batch, watermark 2: 48 windows, 12000 events counted
 queued 12001; acknowledged 12001; pending 0; errors 0
-scenarios {'passed': 1} statuses {'200': 7} p95_s 0.06857860001036897
-stream, watermark 5: 48 windows, 11986 events counted
-delay of the result from the first event after the window end, s: median 7.3, min 3.2, max 10.8 (48 windows)
-delay of the result from the event that closed it, s: median 1.8, min -0.3, max 4.3 (48 windows)
+scenarios {'passed': 1} statuses {'200': 9} p95_s 0.13912100001471117
+stream, watermark 5: 48 windows, 12000 events counted
+delay of the result from the first event after the window end, s: median 18.3, min 11.4, max 21.6 (48 windows)
+delay of the result from the event that closed it, s: median 12.1, min 8.8, max 15.2 (48 windows)
 batch, watermark 5: 48 windows, 12000 events counted

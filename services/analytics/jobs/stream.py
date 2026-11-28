@@ -34,6 +34,10 @@ WATERMARK_MINUTES = int(os.environ.get("WATERMARK_MINUTES", "5"))
 WINDOW_MINUTES = int(os.environ.get("WINDOW_MINUTES", "5"))
 EVENTS_FILE = os.environ.get("EVENTS_FILE") or None
 TRACK_EVENTS = os.environ.get("TRACK_EVENTS", "0") == "1"
+# a micro-batch every TRIGGER_SECONDS (0 = back to back, the Spark default): the stream polls Kafka less and leaves
+# the CPU to the rest of the stand; the result of a window comes up to two triggers later. The watermark moves
+# once per micro-batch, so a replay of hours of event time in seconds (the lateness experiment) needs 0
+TRIGGER_SECONDS = int(os.environ.get("TRIGGER_SECONDS", "5"))
 # partitions of the state: 4 garages + tick need few; 200 (the default) costs ~40 s per micro-batch on
 # 2 cores. Fixed in the checkpoint at the first start of a run.
 STATE_PARTITIONS = os.environ.get("STREAM_PARTITIONS", "4")
@@ -147,16 +151,13 @@ def main() -> None:
 
     print(
         f"stream run={RUN_ID} topic={TOPIC} window={WINDOW_MINUTES}m watermark={WATERMARK_MINUTES}m "
-        f"checkpoint={CHECKPOINT} track_events={TRACK_EVENTS}",
+        f"checkpoint={CHECKPOINT} track_events={TRACK_EVENTS} trigger={TRIGGER_SECONDS}s",
         flush=True,
     )
-    query = (
-        windows.writeStream.outputMode("append")
-        .option("checkpointLocation", CHECKPOINT)
-        .foreachBatch(write_batch)
-        .start()
-    )
-    query.awaitTermination()
+    writer = windows.writeStream.outputMode("append").option("checkpointLocation", CHECKPOINT).foreachBatch(write_batch)
+    if TRIGGER_SECONDS > 0:
+        writer = writer.trigger(processingTime=f"{TRIGGER_SECONDS} seconds")
+    writer.start().awaitTermination()
 
 
 if __name__ == "__main__":

@@ -484,6 +484,9 @@ dpc_lr5_lateness() {
   say "O5.3: late.jsonl with the watermark of 2 and 5 minutes: events counted by the stream and by the batch"
   for wm in 2 5; do
     local run="late$wm-$STAMP"
+    # 4 h of event time are replayed in a minute, so one micro-batch holds minutes of event time: a late event that
+    # comes in the same micro-batch as newer ones is not dropped yet (the watermark moves between micro-batches).
+    # How many are dropped depends on the length of a micro-batch, that is on the load of the stand
     stream_run "$run" late.jsonl STREAM_WATERMARK_MINUTES=$wm
     # the send moments: the start and the end of tools/jsonl_to_kafka.py (paced, file order); the clock of
     # PostgreSQL, which writes panel_window.written_at, against the clock of this host
