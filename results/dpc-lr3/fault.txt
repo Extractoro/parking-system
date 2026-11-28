@@ -1,19 +1,18 @@
 
 == O3.4: after_effect_before_ack armed; one entry on dpc-race (empty), then one on the full garage
-scenarios {'passed': 1} statuses {'202': 1, '200': 4} p95_s 0.05457929999101907
+scenarios {'passed': 1} statuses {'202': 1, '200': 6} p95_s 0.0611161999986507
 {'garage_id': 'dpc-race', 'spots': 5, 'occupied': 1, 'inside': 1, 'invariant_ok': True, 'mode': 'locked', 'execution': 'ray'}
-scenarios {'passed': 5} statuses {'202': 5, '200': 34} p95_s 0.06628870000713505
-scenarios {'passed': 1} statuses {'202': 1, '200': 9} p95_s 0.04466389998560771
+scenarios {'passed': 5} statuses {'202': 5, '200': 37} p95_s 0.030398600036278367
+scenarios {'passed': 1} statuses {'202': 1, '200': 5} p95_s 0.06360940000740811
 {'garage_id': 'dpc-race', 'spots': 5, 'occupied': 5, 'inside': 5, 'invariant_ok': True, 'mode': 'locked', 'execution': 'ray'}
-{"time": "2026-11-27T18:15:39.313+00:00", "instance": "api", "event": "effect.repeated", "effect_key": "fx-a91ded61731348ed82c7dea6b5d13422", "request_id": "9cd7a02d-0ac8-49c2-87a6-f40bb6acf5f0", "decision": "accepted"}
-{"time": "2026-11-27T18:15:39.314+00:00", "instance": "api", "event": "effect.repeated", "effect_key": "fx-a91ded61731348ed82c7dea6b5d13422", "request_id": "9cd7a02d-0ac8-49c2-87a6-f40bb6acf5f0", "decision": "accepted"}
-{"time": "2026-11-27T18:15:39.315+00:00", "instance": "api", "event": "effect.repeated", "effect_key": "fx-a91ded61731348ed82c7dea6b5d13422", "request_id": "9cd7a02d-0ac8-49c2-87a6-f40bb6acf5f0", "decision": "accepted"}
-{"time": "2026-11-27T18:15:40.586+00:00", "instance": "api", "event": "effect.repeated", "effect_key": "e-137dc6b8435743d49e9fe0ce186eca98", "request_id": "65f80d8e-67dd-4881-ad90-5a45b3f76197", "decision": "accepted"}
-{"time": "2026-11-27T18:15:49.853+00:00", "instance": "api", "event": "effect.repeated", "effect_key": "exp-f92197af-b0f1-44b6-8973-fe7746e59764", "request_id": "6a23a9b3-6956-4f49-9292-8442d63c3391", "decision": "accepted"}
-{"time": "2026-11-27T18:16:09.546+00:00", "instance": "api", "event": "effect.repeated", "effect_key": "exp-b8c0f7e5-fad0-460d-833a-22997c56f4f1", "request_id": "c522c3ba-304d-4217-a1c2-6c8091bc6faf", "decision": "rejected"}
+{"time": "2026-11-28T10:25:33.664+00:00", "instance": "api", "event": "effect.repeated", "effect_key": "fx-9daa8492fec845ffa7c529fc0242c931", "request_id": "d4338b2b-900f-44ae-858c-26853d517351", "decision": "accepted"}
+{"time": "2026-11-28T10:25:33.664+00:00", "instance": "api", "event": "effect.repeated", "effect_key": "fx-9daa8492fec845ffa7c529fc0242c931", "request_id": "d4338b2b-900f-44ae-858c-26853d517351", "decision": "accepted"}
+{"time": "2026-11-28T10:25:33.664+00:00", "instance": "api", "event": "effect.repeated", "effect_key": "fx-9daa8492fec845ffa7c529fc0242c931", "request_id": "d4338b2b-900f-44ae-858c-26853d517351", "decision": "accepted"}
+{"time": "2026-11-28T10:25:34.751+00:00", "instance": "api", "event": "effect.repeated", "effect_key": "e-417147b0ac5045dc83ceb7a8ad508790", "request_id": "0261c70e-6fe1-4e7a-8876-075f949b669e", "decision": "accepted"}
+{"time": "2026-11-28T10:25:42.492+00:00", "instance": "api", "event": "effect.repeated", "effect_key": "exp-df65401f-22a9-43a2-aa63-a9246769ecfd", "request_id": "2bc082de-69fe-4400-84da-5946781c3d88", "decision": "accepted"}
+{"time": "2026-11-28T10:25:55.478+00:00", "instance": "api", "event": "effect.repeated", "effect_key": "exp-44576b59-616e-4224-b8c2-d81c4dad6f2e", "request_id": "3d26068d-07bb-443d-bffd-b9ac723f32a4", "decision": "rejected"}
 
 == Ray State API: attempts of the retried tasks
-failed attempts of process_entry: 12 {'WORKER_DIED': 12}
-  e341f2c264891f2c attempt 0 FAILED WORKER_DIED
-  e8eb1eaf3a359987 attempt 0 FAILED WORKER_DIED
-  f81ec6ff838b16db attempt 0 FAILED WORKER_DIED
+failed attempts of process_entry: 2 {'WORKER_DIED': 2}
+  63a8710a27569f0d attempt 0 FAILED WORKER_DIED
+  7ef10a5289b2683b attempt 0 FAILED WORKER_DIED

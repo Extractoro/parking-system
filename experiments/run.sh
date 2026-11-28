@@ -168,16 +168,61 @@ user_token() {  # a session token of a demo user; retried while nginx re-resolve
 }
 technical() { $PY python -c "import csv,sys;r=list(csv.DictReader(open(sys.argv[1])));t=[x for x in r if x['status'] in ('0','500','502','503','504')];print(f'attempts {len(r)}, technical errors {len(t)} = {100*len(t)/max(len(r),1):.2f} %', sorted({(x['label'],x['status']) for x in t}))" "$1/requests.csv"; }
 
-web_lr6_rolling() {  # N+1 -> N -> N+1 for app-a, app-b (image lr5 = tag web-lr5), all 7 services on N+1
-  local token d out; token=$(user_token user1); d=$(day)
-  for step in "lr5 app-a app-b" "dev app-a app-b" "dev"; do
-    set -- $step; local tag=$1; shift
-    say "rolling update to project-web:$tag (${*:-7 services}) under load: 60 s, 8 users/s"
-    out="runs/web-lr6-rolling-$tag-$#-$STAMP"
-    $PY python tools/workload/run.py experiments/web/lr6_load.py --out "$out" --duration 60 --rate 8         --concurrency 40 --base web=$WEB --set phase=load --set auth="$token" --set day="$d" >/dev/null 2>&1 &
-    sleep 5; APP_TAG=$tag BUILD=0 sh tools/rolling-update.sh "$@" | grep -E "ready|replaced|done" | tail -3; wait
-    technical "$out"
+web_lr6_rolling() {  # N+1 -> N -> N+1 for all 7 services (image lr5 = tag web-lr5, its commands: compose.rollback.yaml)
+  local token d out files; token=$(user_token user1); d=$(day)
+  for tag in lr5 dev; do
+    files=compose.yaml; [ $tag = lr5 ] && files=compose.yaml:compose.rollback.yaml
+    say "rolling update of 7 services to project-web:$tag ($files) under load: 70 s, 8 users/s"
+    out="runs/web-lr6-rolling-$tag-$STAMP"
+    $PY python tools/workload/run.py experiments/web/lr6_load.py --out "$out" --duration 70 --rate 8       --concurrency 40 --base web=$WEB --set phase=load --set auth="$token" --set day="$d" >/dev/null 2>&1 &
+    sleep 5
+    COMPOSE_FILE=$files COMPOSE_PATH_SEPARATOR=: APP_TAG=$tag BUILD=0 sh tools/rolling-update.sh | grep -E "done" | tail -1
+    wait; technical "$out"
+    docker compose ps --format '{{.Service}} {{.Image}}' | grep -E '^(app-a|app-b|gateway-a|gateway-b|worker|publisher|relay) ' | tr '
+' ' '; echo
   done
+}
+
+STEPS="docker compose -f experiments/web/steps.compose.yaml"
+steps_migrate() {  # copy the files of a step into the migrations of the project parking-steps and apply them
+  for f in "$@"; do cp db/migrations/$f runs/steps/migrations/; done
+  $STEPS run --rm migrate | grep -E "applied" || true
+}
+steps_book() {  # <phase> <runs>: bookings through the API of the project (:8011)
+  $PY python tools/workload/run.py experiments/web/lr6_steps.py --out "runs/web-lr6-steps-$1-$STAMP-$RANDOM" --rate 200 \
+    --runs "$2" --concurrency 5 --base web=http://localhost:8011 --set phase="$1" --set day="$STEPS_DAY" 2>/dev/null | head -1
+}
+steps_sql() { $STEPS exec -T postgres psql -U app -d app -X -q -A -t -c "$1"; }
+steps_app() { APP_TAG=$1 $STEPS up -d --force-recreate app >/dev/null 2>&1; ready http://localhost:8011/ready; }
+
+web_lr6_steps() {  # O6.1: expand -> code N+1 -> backfill -> constraint -> data and flag, on a clean database
+  STEPS_DAY=$(day)
+  $STEPS down -v >/dev/null 2>&1; rm -rf runs/steps; mkdir -p runs/steps/migrations runs/steps/flags
+  sed '0,/"defaultVariant"/s/"defaultVariant": "[a-z]*"/"defaultVariant": "off"/' infra/flags/flags.json > runs/steps/flags/flags.json
+  say "0. the schema and the demo data before lab 6 (migrations 001-011, 900-904), version N (project-web:lr5)"
+  $STEPS up -d postgres flags >/dev/null 2>&1
+  steps_migrate 001_c09_catalog.sql 002_c09_booking.sql 003_c09_booking_list_index.notx.sql 004_c09_idempotency.sql \
+    005_dpc_entries.sql 006_web_auth.sql 007_web_operations.sql 008_dpc_effects.sql 009_web_ws_tickets.sql \
+    010_dpc_panel.sql 011_dpc_tariff_fencing.sql 900_c09_seed.sql 901_c09_seed_en.sql 902_c09_seed_race.sql \
+    903_dpc_seed.sql 904_web_seed_passwords.sql | tail -2
+  steps_app lr5; steps_book n 10
+  say "1. expand (012): new columns and table, nothing required yet; version N keeps working"
+  steps_migrate 012_web_ev_expand.sql; steps_book n 20
+  echo "bookings with spot_type NULL: $(steps_sql "SELECT count(*) FROM booking WHERE spot_type IS NULL")"
+  say "2. code N+1 (project-web:dev): writes spot_type; EV only behind the flag (off)"
+  steps_app dev; steps_book regular 5; steps_book ev-off 1
+  say "3. backfill NULL -> regular in portions (tools/backfill_spot_type.py, every writer is N+1 now)"
+  $STEPS exec -T app python /tools/backfill_spot_type.py --batch 10 --pause 0.2
+  say "4. the constraint: 013 DEFAULT + CHECK NOT VALID, 014 VALIDATE, 015 the values"
+  steps_migrate 013_web_ev_spot_type_not_null.sql 014_web_ev_spot_type_validate.sql 015_web_ev_spot_type_values.sql
+  echo "NULL left: $(steps_sql "SELECT count(*) FROM booking WHERE spot_type IS NULL"); constraints: $(steps_sql "SELECT string_agg(conname || CASE WHEN convalidated THEN ' (valid)' ELSE ' (not valid)' END, ', ') FROM pg_constraint WHERE conrelid = 'booking'::regclass AND conname LIKE '%spot_type%'")"
+  steps_book regular 3
+  say "5. data (905: mall-1 has 6 EV spots), then the flag ev-booking on"
+  steps_migrate 905_web_seed_ev.sql
+  sed -i '0,/"defaultVariant"/s/"defaultVariant": "[a-z]*"/"defaultVariant": "on"/' runs/steps/flags/flags.json; sleep 8
+  steps_book ev-on 2
+  echo "bookings by spot_type: $(steps_sql "SELECT string_agg(spot_type || ' ' || n, ', ') FROM (SELECT spot_type, count(*) n FROM booking GROUP BY 1 ORDER BY 1) t")"
+  $STEPS down -v >/dev/null 2>&1
 }
 
 web_lr6_drain() {
@@ -220,11 +265,13 @@ marks() { curl -s -H "$AUTH" "$DPC/v1/entries?garage_id=$1&limit=100" | py marks
 
 dpc_lr1_overload() {
   say "O1.2: 6000 entries from 60 senders (tools/load.py) and /health from one sender at the same time"
+  docker compose stop stream >/dev/null 2>&1  # the Spark stream of lab 5 keeps Kafka busy; not part of lab 1
   $LOAD $API/health --method GET --requests 1500 --concurrency 1 > runs/health-$STAMP.txt 2>&1 &
   sleep 2
   $LOAD $API/v1/entries /experiments/dpc/load_entry.json --requests 6000 --concurrency 60 --token "$TOKEN"
   wait; echo "-- /health meanwhile:"; cat runs/health-$STAMP.txt
   metrics queue_length queue_capacity rejected responses latency_ms
+  docker compose start stream >/dev/null 2>&1
 }
 
 dpc_lr1_race() {
@@ -263,9 +310,10 @@ dpc_lr2_bench() {
     workload dpc/lr2_compute.py "dpc-lr2-bench${block:+-b$block}-$round-$p" --set workers=$p --set n=$n ${block:+--set block=$block} --scenario-timeout 300 | grep '^scenarios {'
   done; done
   curl -s -H "$AUTH" "$DPC/v1/compute?limit=15" | py compute runs/bench-$STAMP.csv | tail -3
+  curl -s -H "$AUTH" "$DPC/v1/compute?limit=15" | py jobs "results/dpc-lr2/bench${block:+-block}.json"
   $PY python tools/bench_table.py runs/bench-$STAMP.csv
 }
-dpc_lr2_bench_block() { BLOCK=10000 dpc_lr2_bench; }
+dpc_lr2_bench_block() { BLOCK=10000 dpc_lr2_bench; dpc_lr2_plots; }
 
 dpc_lr2_modes() {
   say "O2.4: the shared sum: none / lock / local, p = 4, n = 2e7, block 1000 (20000 shared updates)"
@@ -281,6 +329,33 @@ dpc_lr2_accuracy() {
     workload dpc/lr2_compute.py "dpc-lr2-accuracy-$b-$m-$k" --set workers=1 --set n=$((100 << k)) --set method=$m --set b=$b --set tolerance=no >/dev/null
   done; done; done
   curl -s -H "$AUTH" "$DPC/v1/compute?limit=48" | py accuracy
+  curl -s -H "$AUTH" "$DPC/v1/compute?limit=48" | py jobs results/dpc-lr2/accuracy.json
+}
+
+dpc_lr2_plots() {  # the figures of the report from results/dpc-lr2/*.json
+  uv run --no-project --python 3.14 --with matplotlib python experiments/dpc/lr2_plots.py
+}
+
+dpc_lr2_profile() {  # O2.3: where the time of p = 4 goes (py-spy is in the image, api has SYS_PTRACE)
+  # The parts run in the pool processes, children of the forkserver. One py-spy per part process, from the start of
+  # a computation to its end (py-spy record --subprocesses stalls on these short-lived pools); 6 computations,
+  # the collapsed stacks summed, the flame graph of one part process.
+  say "py-spy record of the 4 part processes of 6 computations p = 4, n = 6e8"
+  local fs; fs=$(docker compose exec -T api python -c "import os;print(next(p for p in os.listdir('/proc') if p.isdigit() and b'multiprocessing.forkserver' in open(f'/proc/{p}/cmdline','rb').read() and int(p) != os.getpid()))" | tr -d '')
+  docker compose exec -T api sh -c 'rm -rf /tmp/prof; mkdir -p /tmp/prof'
+  for i in $(seq 6); do
+    curl -s -X POST -H "$AUTH" -H 'content-type: application/json' -d '{"a":0,"b":14,"n":600000000,"workers":4}' $DPC/v1/compute >/dev/null
+    sleep 0.3
+    docker compose exec -T api sh -c "for k in \$(grep -l '^PPid:[[:space:]]*$fs\$' /proc/[0-9]*/status | cut -d/ -f3); do
+      timeout 60 py-spy record --nonblocking --pid \$k --rate 200 --duration 30 --format raw -o /tmp/prof/p-$i-\$k.txt >/dev/null 2>&1 &
+      [ $i = 1 ] && [ ! -e /tmp/prof/one.svg ] && timeout 60 py-spy record --nonblocking --pid \$k --rate 200 --duration 30 -o /tmp/prof/one.svg >/dev/null 2>&1 &
+    done; wait"
+    until curl -s -H "$AUTH" "$DPC/v1/compute?limit=1" | grep -q '"running":null'; do sleep 0.5; done
+  done
+  docker compose exec -T api sh -c 'cat /tmp/prof/p-*.txt' > runs/profile-p4-$STAMP.txt
+  docker compose cp api:/tmp/prof/one.svg results/dpc-lr2/profile-p4.svg >/dev/null 2>&1
+  py profile < runs/profile-p4-$STAMP.txt
+  echo "flame graph of one part process: results/dpc-lr2/profile-p4.svg"
 }
 
 dpc_lr2_health() {
@@ -410,9 +485,15 @@ dpc_lr5_lateness() {
   say "O5.3: late.jsonl with the watermark of 2 and 5 minutes: events counted by the stream and by the batch"
   for wm in 2 5; do
     local run="late$wm-$STAMP"
-    stream_run "$run" late.jsonl STREAM_WATERMARK_MINUTES=$wm; send late.jsonl "$run" 5
+    stream_run "$run" late.jsonl STREAM_WATERMARK_MINUTES=$wm
+    # the send moments: the start and the end of tools/jsonl_to_kafka.py (paced, file order); the clock of
+    # PostgreSQL, which writes panel_window.written_at, against the clock of this host
+    local t0 t1 offset; t0=$(date +%s%3N); send late.jsonl "$run" 5; t1=$(date +%s%3N)
+    offset=$(( $(docker compose exec -T postgres date +%s%3N | tr -d '
+') - $(date +%s%3N) ))
     workload dpc/lr5_panel.py "dpc-lr5-late-$wm" --set run="$run" --set late=yes --scenario-timeout 600 | grep '^scenarios {'
     curl -s -H "$AUTH" "$DPC/v1/panel?run=$run" | py events "stream, watermark $wm"
+    curl -s -H "$AUTH" "$DPC/v1/panel?run=$run" | py delay runs/late.jsonl "$t0" "$t1" "$wm" "$offset"
     curl -s -H "$AUTH" "$DPC/v1/panel/batch?run=$run" | py events "batch, watermark $wm"
   done
   stream_default

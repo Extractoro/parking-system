@@ -1,4 +1,4 @@
-scenarios={'passed': 1} requests=18 skipped_starts=0
-results: runs\joint-e2e-20261127-201755
-scenarios {'passed': 1} statuses {'200': 14, '201': 1, '202': 3} p95_s 0.18751170000177808
-by label: {('dpc-entries', '200'): 3, ('dpc-exit', '202'): 1, ('dpc-garage', '200'): 1, ('entry-state', '200'): 4, ('login', '200'): 1, ('web-book', '201'): 1, ('web-booking', '200'): 1, ('web-entry', '202'): 1, ('web-entry-repeat', '202'): 1, ('web-operation', '200'): 4}
+scenarios={'passed': 1} requests=21 skipped_starts=0
+results: runs\joint-e2e-20261128-122733
+scenarios {'passed': 1} statuses {'200': 17, '201': 1, '202': 3} p95_s 0.031612100021447986
+by label: {('dpc-entries', '200'): 2, ('dpc-exit', '202'): 1, ('dpc-garage', '200'): 1, ('entry-state', '200'): 8, ('login', '200'): 1, ('web-book', '201'): 1, ('web-booking', '200'): 1, ('web-entry', '202'): 1, ('web-entry-repeat', '202'): 1, ('web-operation', '200'): 4}

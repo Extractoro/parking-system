@@ -1,12 +1,12 @@
 
 == O3.2: IN_FLIGHT_LIMIT=8, RECEIVER_DELAY_MS=0, 20000 entries from 60 senders
-20000 requests, 60 parallel, 30.00 s, 666.7 req/s
-statuses: 202 x 568, 429 x 19432
-client latency, ms: p50 75, p95 188, p99 257, max 440
-{'in_flight_max': 8, 'in_flight_limit': 8, 'queue_length': 0, 'rejected': 19432, 'execution': 'ray'}
+20000 requests, 60 parallel, 113.47 s, 176.3 req/s
+statuses: 202 x 1331, 429 x 18669
+client latency, ms: p50 323, p95 573, p99 811, max 1920
+{'in_flight_max': 8, 'in_flight_limit': 8, 'queue_length': 0, 'rejected': 18669, 'execution': 'ray'}
 
 == O3.2: IN_FLIGHT_LIMIT=8, RECEIVER_DELAY_MS=500, 20000 entries from 60 senders
-20000 requests, 60 parallel, 22.66 s, 882.5 req/s
-statuses: 202 x 229, 429 x 19771
-client latency, ms: p50 56, p95 143, p99 225, max 435
-{'in_flight_max': 8, 'in_flight_limit': 8, 'queue_length': 0, 'rejected': 19771, 'execution': 'ray'}
+20000 requests, 60 parallel, 64.52 s, 310.0 req/s
+statuses: 202 x 496, 429 x 19504
+client latency, ms: p50 166, p95 389, p99 542, max 1153
+{'in_flight_max': 8, 'in_flight_limit': 8, 'queue_length': 0, 'rejected': 19504, 'execution': 'ray'}

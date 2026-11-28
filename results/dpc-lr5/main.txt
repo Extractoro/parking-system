@@ -1,7 +1,7 @@
 
-== O5.2/O5.5: normal.jsonl -> its own topic, run main-20261127-184643; /v1/panel = /v1/panel/batch
+== O5.2/O5.5: normal.jsonl -> its own topic, run main-20261128-112515; /v1/panel = /v1/panel/batch
 queued 12001; acknowledged 12001; pending 0; errors 0
 scenarios={'passed': 1} requests=8 skipped_starts=0
-results: runs\dpc-lr5-main-20261127-184643
-scenarios {'passed': 1} statuses {'200': 8} p95_s 0.07286699998076074
+results: runs\dpc-lr5-main-20261128-112515
+scenarios {'passed': 1} statuses {'200': 8} p95_s 0.14994909998495132
 by label: {('batch', '200'): 1, ('panel', '200'): 7}

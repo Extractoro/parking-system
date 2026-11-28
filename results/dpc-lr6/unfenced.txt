@@ -1,10 +1,10 @@
 
 == the same pause on dpc-race with FENCING=off: the stale write is accepted and the check finds it
-scenarios {'passed': 2} statuses {'202': 2, '200': 31} p95_s 0.02966749999905005
+scenarios {'passed': 2} statuses {'202': 2, '200': 35} p95_s 0.04814910003915429
  Container parking-system-coordinator-a-1  Paused
  Container parking-system-coordinator-a-1  Unpaused
 scenarios={'passed': 1} requests=3 skipped_starts=0
-results: runs\dpc-lr6-unfenced-20261127-184313
-scenarios {'passed': 1} statuses {'200': 3} p95_s 0.04226460002246313
+results: runs\dpc-lr6-unfenced-20261128-114414
+scenarios {'passed': 1} statuses {'200': 3} p95_s 0.07604149996768683
 by label: {('coordinator', '200'): 1, ('history', '200'): 1, ('history-check', '200'): 1}
-scenarios {'passed': 1} statuses {'200': 3} p95_s 0.1172186000039801
+scenarios {'passed': 1} statuses {'200': 3} p95_s 0.22766869998304173

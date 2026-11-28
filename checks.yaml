@@ -45,22 +45,57 @@ dpc:
   history: {check: /v1/history/check, ok_field: ok}
   # services: {api: dpc-api}
 
-# Joint scenario Web -> DPC -> Web (the same steps as experiments/joint.py, run: experiments/run.sh joint-e2e).
-# part: the API of the step; save: names taken from the answer; expect: status and fields; wait: repeat until true.
+# Joint scenario Web -> DPC -> Web in the format of joint/checks-template.yaml of the kit (the same steps as
+# experiments/joint.py: experiments/run.sh joint-e2e). user: a demo login of migration 904 (user1 / user1-pass).
+# from_hour must be the current hour (UTC, e.g. 2026-11-28T10:00:00Z): an entry is possible only inside the booking.
+# The entry reaches DPC through the relay (entry.opened -> POST /v1/entries of DPC with event_id = operation id);
+# status entered of the booking is computed by Web from the entry table of DPC.
 scenario:
-  - {part: web, method: POST, path: /v1/auth/login, body: {login: user1, password: user1-pass},
-     expect: {status: 200}, save: {web_token: access_token}}
-  - {part: web, method: POST, path: /v1/bookings, auth: web_token, idempotency_key: new,
-     body: {level_id: center-1, from_hour: "{current_hour}", hours: 2, plate: "{new_plate}"},
-     expect: {status: 201, status_field: confirmed}, save: {booking_id: id}}
-  - {part: web, method: POST, path: "/v1/bookings/{booking_id}/entries", auth: web_token, idempotency_key: entry,
-     expect: {status: 202}, save: {operation_id: id}}
-  - {part: web, method: GET, path: "/v1/operations/{operation_id}", auth: web_token,
-     wait: {field: state, equals: succeeded, timeout_s: 60}}
-  - {part: dpc, method: GET, path: "/v1/entries?garage_id=center&limit=100", auth: dpc_token,
-     wait: {item_where: {event_id: "{operation_id}"}, field: state, equals: done, timeout_s: 60}}
-  - {part: dpc, method: GET, path: /v1/garage/center, auth: dpc_token, expect: {status: 200, invariant_ok: true}}
-  - {part: web, method: GET, path: "/v1/bookings/{booking_id}", auth: web_token,
-     wait: {field: status, equals: entered, timeout_s: 30}}
-  - {part: web, method: POST, path: "/v1/bookings/{booking_id}/entries", auth: web_token, idempotency_key: entry,
-     expect: {status: 202, id: "{operation_id}", headers: {Idempotent-Replayed: "true"}}}
+  - name: web-book
+    part: web
+    user: user1
+    method: POST
+    path: /v1/bookings
+    body:
+      level_id: center-1
+      from_hour: "{current_hour}"
+      hours: 2
+      plate: AA1234KB
+    idempotent: true
+    status: 201
+    save: booking
+  - name: web-open-barrier
+    part: web
+    user: user1
+    method: POST
+    path: "/v1/bookings/{booking}/entries"
+    idempotent: true
+    status: 202
+    save: operation
+  - name: web-operation
+    part: web
+    user: user1
+    method: GET
+    path: "/v1/operations/{operation}"
+    status: 200
+    expect:
+      id: "{operation}"
+      state: succeeded
+    wait: 60
+  - name: dpc-garage
+    part: dpc
+    method: GET
+    path: /v1/garage/center
+    status: 200
+    expect:
+      invariant_ok: true
+  - name: web-entered
+    part: web
+    user: user1
+    method: GET
+    path: "/v1/bookings/{booking}"
+    status: 200
+    expect:
+      id: "{booking}"
+      status: entered
+    wait: 30
