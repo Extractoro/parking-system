@@ -24,7 +24,7 @@ def scenario(ctx):
     auth, dpc = _web.login(ctx), _dpc.auth(ctx)
     plate = "J" + uuid.uuid4().hex[:7].upper()
     b = ctx.request("POST", "/v1/bookings", service="web", headers=_web.key(auth), expected=(201,), label="web-book",
-                    body={"level_id": "center-1", "from_hour": _web.current_hour(), "hours": 2, "plate": plate}).json()
+                    body={"level_id": "center-1", "hours": 2, "plate": plate}).json()  # no from_hour: the current hour
     k = f"joint-{uuid.uuid4()}"
     op = ctx.request("POST", f"/v1/bookings/{b['id']}/entries", service="web", headers=_web.key(auth, k),
                      expected=(202,), label="web-entry").json()
