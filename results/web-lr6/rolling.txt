@@ -1,33 +1,5 @@
 
-== rolling update to project-web:lr5 (app-a app-b) under load: 60 s, 8 users/s
- Container parking-system-app-a-1  Recreate
- Container parking-system-app-a-1  Recreated
- Container parking-system-app-a-1  Starting
- Container parking-system-app-a-1  Started
- Container parking-system-app-b-1  Recreate
- Container parking-system-app-b-1  Recreated
- Container parking-system-app-b-1  Starting
- Container parking-system-app-b-1  Started
-  17:26:30 app-a is ready
-  17:26:41 app-b is ready
-17:26:45 done: app-a app-b replaced
-attempts 882, technical errors 0 = 0.00 % []
-
-== rolling update to project-web:dev (app-a app-b) under load: 60 s, 8 users/s
- Container parking-system-app-a-1  Recreate
- Container parking-system-app-a-1  Recreated
- Container parking-system-app-a-1  Starting
- Container parking-system-app-a-1  Started
- Container parking-system-app-b-1  Recreate
- Container parking-system-app-b-1  Recreated
- Container parking-system-app-b-1  Starting
- Container parking-system-app-b-1  Started
-  17:27:32 app-a is ready
-  17:27:42 app-b is ready
-17:27:45 done: app-a app-b replaced
-attempts 884, technical errors 0 = 0.00 % []
-
-== rolling update to project-web:dev (7 services) under load: 60 s, 8 users/s
+== rolling update of 7 services to project-web:lr5 (compose.yaml:compose.rollback.yaml) under load: 70 s, 8 users/s
  Container parking-system-app-a-1  Recreate
  Container parking-system-app-a-1  Recreated
  Container parking-system-app-a-1  Starting
@@ -56,7 +28,39 @@ attempts 884, technical errors 0 = 0.00 % []
  Container parking-system-relay-1  Recreated
  Container parking-system-relay-1  Starting
  Container parking-system-relay-1  Started
-  17:28:57 gateway-a is ready
-  17:29:10 gateway-b is ready
-17:29:29 done: app-a app-b gateway-a gateway-b worker publisher relay replaced
-attempts 878, technical errors 0 = 0.00 % []
+12:08:13 done: app-a app-b gateway-a gateway-b worker publisher relay replaced
+attempts 1028, technical errors 0 = 0.00 % []
+app-a project-web:lr5 app-b project-web:lr5 gateway-a project-web:lr5 gateway-b project-web:lr5 publisher project-web:lr5 relay project-web:lr5 worker project-web:lr5 
+
+== rolling update of 7 services to project-web:dev (compose.yaml) under load: 70 s, 8 users/s
+ Container parking-system-app-a-1  Recreate
+ Container parking-system-app-a-1  Recreated
+ Container parking-system-app-a-1  Starting
+ Container parking-system-app-a-1  Started
+ Container parking-system-app-b-1  Recreate
+ Container parking-system-app-b-1  Recreated
+ Container parking-system-app-b-1  Starting
+ Container parking-system-app-b-1  Started
+ Container parking-system-gateway-a-1  Recreate
+ Container parking-system-gateway-a-1  Recreated
+ Container parking-system-gateway-a-1  Starting
+ Container parking-system-gateway-a-1  Started
+ Container parking-system-gateway-b-1  Recreate
+ Container parking-system-gateway-b-1  Recreated
+ Container parking-system-gateway-b-1  Starting
+ Container parking-system-gateway-b-1  Started
+ Container parking-system-worker-1  Recreate
+ Container parking-system-worker-1  Recreated
+ Container parking-system-worker-1  Starting
+ Container parking-system-worker-1  Started
+ Container parking-system-publisher-1  Recreate
+ Container parking-system-publisher-1  Recreated
+ Container parking-system-publisher-1  Starting
+ Container parking-system-publisher-1  Started
+ Container parking-system-relay-1  Recreate
+ Container parking-system-relay-1  Recreated
+ Container parking-system-relay-1  Starting
+ Container parking-system-relay-1  Started
+12:09:18 done: app-a app-b gateway-a gateway-b worker publisher relay replaced
+attempts 1044, technical errors 0 = 0.00 % []
+app-a project-web:dev app-b project-web:dev gateway-a project-web:dev gateway-b project-web:dev publisher project-web:dev relay project-web:dev worker project-web:dev 

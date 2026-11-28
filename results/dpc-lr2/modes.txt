@@ -1,32 +1,32 @@
 
 == O2.4: the shared sum: none / lock / local, p = 4, n = 2e7, block 1000 (20000 shared updates)
-scenarios {'passed': 1} statuses {'202': 1, '200': 3} p95_s 0.08931380001013167
-scenarios {'passed': 1} statuses {'202': 1, '200': 4} p95_s 0.04572799999732524
-scenarios {'passed': 1} statuses {'202': 1, '200': 2} p95_s 0.04403170000296086
-scenarios {'passed': 1} statuses {'202': 1, '200': 3} p95_s 0.061136000003898516
-scenarios {'passed': 1} statuses {'202': 1, '200': 4} p95_s 0.060953799984417856
-scenarios {'passed': 1} statuses {'202': 1, '200': 3} p95_s 0.0337874999968335
-scenarios {'passed': 1} statuses {'202': 1, '200': 3} p95_s 0.053506099997321144
-scenarios {'passed': 1} statuses {'202': 1, '200': 3} p95_s 0.05907560000196099
-scenarios {'passed': 1} statuses {'202': 1, '200': 3} p95_s 0.02742600001511164
-scenarios {'passed': 1} statuses {'202': 1, '200': 4} p95_s 0.05032239999854937
-scenarios {'passed': 1} statuses {'202': 1, '200': 3} p95_s 0.04658920000656508
-scenarios {'passed': 1} statuses {'202': 1, '200': 3} p95_s 0.05220419997931458
-scenarios {'passed': 1} statuses {'202': 1, '200': 3} p95_s 0.04102869998314418
-scenarios {'passed': 1} statuses {'202': 1, '200': 4} p95_s 0.05095259999507107
-scenarios {'passed': 1} statuses {'202': 1, '200': 3} p95_s 0.06413650000467896
-p=4 none  n=  20000000 value=531.934655 rel_error=1.20e-01 in_tolerance=False seconds=0.320 processes=4
-p=4 none  n=  20000000 value=572.938435 rel_error=5.27e-02 in_tolerance=False seconds=0.504 processes=4
-p=4 none  n=  20000000 value=534.631003 rel_error=1.16e-01 in_tolerance=False seconds=0.225 processes=4
-p=4 none  n=  20000000 value=526.018898 rel_error=1.30e-01 in_tolerance=False seconds=0.369 processes=4
-p=4 none  n=  20000000 value=563.162053 rel_error=6.88e-02 in_tolerance=False seconds=0.571 processes=4
-p=4 lock  n=  20000000 value=604.800000 rel_error=1.88e-16 in_tolerance=True seconds=0.297 processes=4
-p=4 lock  n=  20000000 value=604.800000 rel_error=2.44e-15 in_tolerance=True seconds=0.323 processes=4
-p=4 lock  n=  20000000 value=604.800000 rel_error=1.88e-16 in_tolerance=True seconds=0.421 processes=4
-p=4 lock  n=  20000000 value=604.800000 rel_error=1.13e-15 in_tolerance=True seconds=0.415 processes=4
-p=4 lock  n=  20000000 value=604.800000 rel_error=1.88e-16 in_tolerance=True seconds=0.485 processes=4
-p=4 local n=  20000000 value=604.800000 rel_error=3.76e-16 in_tolerance=True seconds=0.238 processes=4
-p=4 local n=  20000000 value=604.800000 rel_error=3.76e-16 in_tolerance=True seconds=0.424 processes=4
-p=4 local n=  20000000 value=604.800000 rel_error=3.76e-16 in_tolerance=True seconds=0.310 processes=4
-p=4 local n=  20000000 value=604.800000 rel_error=3.76e-16 in_tolerance=True seconds=0.443 processes=4
-p=4 local n=  20000000 value=604.800000 rel_error=3.76e-16 in_tolerance=True seconds=0.339 processes=4
+scenarios {'passed': 1} statuses {'202': 1, '200': 5} p95_s 0.11282390000997111
+scenarios {'passed': 1} statuses {'202': 1, '200': 3} p95_s 0.07019630001741461
+scenarios {'passed': 1} statuses {'202': 1, '200': 4} p95_s 0.06478899999638088
+scenarios {'passed': 1} statuses {'202': 1, '200': 3} p95_s 0.12164949998259544
+scenarios {'passed': 1} statuses {'202': 1, '200': 4} p95_s 0.08013989997562021
+scenarios {'passed': 1} statuses {'202': 1, '200': 4} p95_s 0.05586829999811016
+scenarios {'passed': 1} statuses {'202': 1, '200': 3} p95_s 0.09956430000602268
+scenarios {'passed': 1} statuses {'202': 1, '200': 7} p95_s 0.14482529999804683
+scenarios {'passed': 1} statuses {'202': 1, '200': 6} p95_s 0.0607845000049565
+scenarios {'passed': 1} statuses {'202': 1, '200': 4} p95_s 0.07368919998407364
+scenarios {'passed': 1} statuses {'202': 1, '200': 7} p95_s 0.5249795999843627
+scenarios {'passed': 1} statuses {'202': 1, '200': 4} p95_s 0.05584570000064559
+scenarios {'passed': 1} statuses {'202': 1, '200': 3} p95_s 0.1441214999940712
+scenarios {'passed': 1} statuses {'202': 1, '200': 4} p95_s 0.3410714000056032
+scenarios {'passed': 1} statuses {'202': 1, '200': 4} p95_s 0.21595139999408275
+p=4 none  n=  20000000 value=546.733328 rel_error=9.60e-02 in_tolerance=False seconds=0.755 processes=4
+p=4 none  n=  20000000 value=536.874581 rel_error=1.12e-01 in_tolerance=False seconds=0.389 processes=4
+p=4 none  n=  20000000 value=579.588178 rel_error=4.17e-02 in_tolerance=False seconds=0.578 processes=4
+p=4 none  n=  20000000 value=549.343620 rel_error=9.17e-02 in_tolerance=False seconds=0.354 processes=4
+p=4 none  n=  20000000 value=585.769314 rel_error=3.15e-02 in_tolerance=False seconds=0.670 processes=4
+p=4 lock  n=  20000000 value=604.800000 rel_error=3.20e-15 in_tolerance=True seconds=0.546 processes=4
+p=4 lock  n=  20000000 value=604.800000 rel_error=9.40e-16 in_tolerance=True seconds=0.375 processes=4
+p=4 lock  n=  20000000 value=604.800000 rel_error=7.52e-16 in_tolerance=True seconds=1.503 processes=4
+p=4 lock  n=  20000000 value=604.800000 rel_error=1.50e-15 in_tolerance=True seconds=1.032 processes=4
+p=4 lock  n=  20000000 value=604.800000 rel_error=2.26e-15 in_tolerance=True seconds=0.543 processes=4
+p=4 local n=  20000000 value=604.800000 rel_error=3.76e-16 in_tolerance=True seconds=2.012 processes=4
+p=4 local n=  20000000 value=604.800000 rel_error=3.76e-16 in_tolerance=True seconds=0.510 processes=4
+p=4 local n=  20000000 value=604.800000 rel_error=3.76e-16 in_tolerance=True seconds=0.295 processes=4
+p=4 local n=  20000000 value=604.800000 rel_error=3.76e-16 in_tolerance=True seconds=0.724 processes=4
+p=4 local n=  20000000 value=604.800000 rel_error=3.76e-16 in_tolerance=True seconds=0.772 processes=4

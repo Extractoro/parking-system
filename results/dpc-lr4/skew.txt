@@ -1,22 +1,22 @@
 
 == report.py --join shuffle "--aqe","off"... (the API of spark-runner; stages by tools/spark_stages.py)
-{'run': '20261127-162507-43dcef', 'state': 'done', 'seconds': 49.7, 'exit_code': 0}
-application app-20261127162514-0008
+{'run': '20261128-091748-f59a85', 'state': 'done', 'seconds': 101.4, 'exit_code': 0}
+application app-20261128091801-0005
 stage  attempt  tasks   max ms   med ms  max/med    max rec    med rec  name
-    0        0      1     1266     1266      1.0          0          0  parquet at DirectMethodHandleAccessor.ja
-    1        0      1       97       97      1.0          0          0  parquet at DirectMethodHandleAccessor.ja
-    2        0      4     6395     3346      1.9    2867200    2867200  collect at /jobs/report.py:195
-    3        0      1      201      201      1.0         10         10  collect at /jobs/report.py:195
-    4        0    200    11085       56    196.2    4501838          0  collect at /jobs/report.py:195
-    5        0      1     2081     2081      1.0          0          0  parquet at DirectMethodHandleAccessor.ja
+    0        0      1     2910     2910      1.0          0          0  parquet at DirectMethodHandleAccessor.ja
+    1        0      1     4340     4340      1.0          0          0  parquet at DirectMethodHandleAccessor.ja
+    2        0      4     9978     6044      1.7    2867200    2867200  collect at /jobs/report.py:195
+    3        0      1      527      527      1.0         10         10  collect at /jobs/report.py:195
+    4        0    200    20878      120    173.3    4501838          0  collect at /jobs/report.py:195
+    5        0      1     4839     4839      1.0          0          0  parquet at DirectMethodHandleAccessor.ja
 
 == report.py --join shuffle "--aqe","on","--... (the API of spark-runner; stages by tools/spark_stages.py)
-{'run': '20261127-162607-88d2c3', 'state': 'done', 'seconds': 56.2, 'exit_code': 0}
+{'run': '20261128-091956-a46fb2', 'state': 'done', 'seconds': 75.2, 'exit_code': 0}
 stage  attempt  tasks   max ms   med ms  max/med    max rec    med rec  name
-    0        0      1     1587     1587      1.0          0          0  parquet at DirectMethodHandleAccessor.ja
-    1        0      1       92       92      1.0          0          0  parquet at DirectMethodHandleAccessor.ja
-    2        0      4    11120     5264      2.1    2867200    2867200  collect at /jobs/report.py:195
-    3        0      1      369      369      1.0         10         10  collect at /jobs/report.py:195
-    6        0     13     3222      989      3.3    1291466     611500  collect at /jobs/report.py:195
-   10        0      1      365      365      1.0         13         13  collect at /jobs/report.py:195
-   11        0      1     3280     3280      1.0          0          0  parquet at DirectMethodHandleAccessor.ja
+    0        0      1     2971     2971      1.0          0          0  parquet at DirectMethodHandleAccessor.ja
+    1        0      1     2468     2468      1.0          0          0  parquet at DirectMethodHandleAccessor.ja
+    2        0      4     7844     5034      1.6    2867200    2867200  collect at /jobs/report.py:195
+    3        0      1      297      297      1.0         10         10  collect at /jobs/report.py:195
+    6        0     13     4178     1535      2.7    1291466     611500  collect at /jobs/report.py:195
+   10        0      1      290      290      1.0         13         13  collect at /jobs/report.py:195
+   11        0      1     3683     3683      1.0          0          0  parquet at DirectMethodHandleAccessor.ja
