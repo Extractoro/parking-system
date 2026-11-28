@@ -45,8 +45,15 @@ docs/reports/out/~$*
 docs/plans/
 docs/reports/
 
-# Packages for DL (scripts/submit.sh)
+# Packages for DL (tools/report/submit.sh)
 submit/
 
 # course guides (methodology PDFs): local only, not for the repository
 docs/guides/
+
+# Agent instructions and working notes: local only
+CLAUDE.md
+.claude/
+
+# A file of the desktop app, not of the project
+Claude outputs/

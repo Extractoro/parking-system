@@ -1,9 +1,0 @@
-# relay: SIGTERM while it waits to retry POST /v1/entries (DPC api stopped): the wait ends, the offset is not committed
-$ docker compose stop relay
-{"time": "2026-11-24T11:16:17.615+00:00", "instance": "relay", "event": "relay.retry", "operation_id": "7a253c95-f793-47cf-99a9-f38006d6232c", "attempt": 6, "reason": "ConnectError", "pause_s": 8.0}
-{"time": "2026-11-24T11:16:29.619+00:00", "instance": "relay", "event": "relay.retry", "operation_id": "7a253c95-f793-47cf-99a9-f38006d6232c", "attempt": 7, "reason": "ConnectError", "pause_s": 8.0}
-{"time": "2026-11-24T11:16:41.571+00:00", "instance": "relay", "event": "process.draining", "signal": "SIGTERM"}
-{"time": "2026-11-24T11:16:41.571+00:00", "instance": "relay", "event": "consumer.draining", "topic": "domain-events", "group": "relay"}
-{"time": "2026-11-24T11:16:41.619+00:00", "instance": "relay", "event": "relay.retry", "operation_id": "7a253c95-f793-47cf-99a9-f38006d6232c", "attempt": 8, "reason": "ConnectError", "pause_s": 8.0}
-{"time": "2026-11-24T11:16:41.624+00:00", "instance": "relay", "event": "consumer.stopped", "topic": "domain-events", "group": "relay", "reason": "retry wait interrupted, offset not committed"}
-{"time": "2026-11-24T11:16:41.626+00:00", "instance": "relay", "event": "process.stopped"}

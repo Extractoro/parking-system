@@ -1,13 +1,13 @@
 # Settings for the teacher's checker, joint project C09 «Паркінги» (Web + DPC).
-# From joint/checks-template.yaml of both kits. The core of each course is always checked;
+# The core of each course is always checked;
 # `items` lists only the chosen items outside the core that are actually done.
 # OpenAPI paths are relative to this file; URLs must be reachable by the checker.
 web:
-  openapi: web/openapi.yaml
+  openapi: contracts/web.openapi.yaml
   base: http://localhost:8080
   items: [О1.5, О1.6, О2.3, О2.4, Д2.4, Д2.5, О3.3, О3.4, О4.4, О4.5, Д4.1, О5.3, О5.4, О6.2, О6.4]
   # lab 6: saved requests of client N for check --replay (an ordinary user); the booking is cancelled by its last step
-  # check --replay docs/client-v1.json
+  # check --replay contracts/client-v1.json
   # lab 5: direct addresses of the gateways (published ports of compose.yaml); through nginx - ws://localhost:8080/v1/ws.
   # The handshake needs Origin = CLIENT_ORIGIN (http://localhost:5173) and a ticket of POST /v1/ws-tickets; a refusal
   # before accept is HTTP 403 (close 1008 before accept), logout closes open connections of the session with 1008.
@@ -20,7 +20,7 @@ web:
   # lab 3: roles of GET /v1/me are the default ones (user, staff); demo logins user1, user2, staff1 (migration 904)
   # services: {app-a: web-app-a, app-b: web-app-b}
 dpc:
-  openapi: dpc/openapi.yaml
+  openapi: contracts/dpc.openapi.yaml
   base: http://localhost:8000
   items: [О1.5, Д1.4, О2.2, О3.2, О4.1, О4.4, О4.5, Д4.3, О5.1, О5.3, О6.3]
   resource: {path: /v1/garage/center, ok_field: invariant_ok}
@@ -45,5 +45,56 @@ dpc:
   history: {check: /v1/history/check, ok_field: ok}
   # services: {api: dpc-api}
 
-# Joint scenario (web -> dpc -> web): filled in at stage 13. Template placeholder, not used yet.
-scenario: []
+# Joint scenario Web -> DPC -> Web in the format of joint/checks-template.yaml of the kit (the same steps as
+# experiments/joint.py: experiments/run.sh joint-e2e). user: a demo login of migration 904 (user1 / user1-pass).
+# The booking has no from_hour: it starts at the current hour, so the entry is inside its interval.
+# The entry reaches DPC through the relay (entry.opened -> POST /v1/entries of DPC with event_id = operation id);
+# status entered of the booking is computed by Web from the entry table of DPC.
+scenario:
+  - name: web-book
+    part: web
+    user: user1
+    method: POST
+    path: /v1/bookings
+    body:
+      level_id: center-1
+      hours: 2
+      plate: AA1234KB
+    idempotent: true
+    status: 201
+    save: booking
+  - name: web-open-barrier
+    part: web
+    user: user1
+    method: POST
+    path: "/v1/bookings/{booking}/entries"
+    idempotent: true
+    status: 202
+    save: operation
+  - name: web-operation
+    part: web
+    user: user1
+    method: GET
+    path: "/v1/operations/{operation}"
+    status: 200
+    expect:
+      id: "{operation}"
+      state: succeeded
+    wait: 60
+  - name: dpc-garage
+    part: dpc
+    method: GET
+    path: /v1/garage/center
+    status: 200
+    expect:
+      invariant_ok: true
+  - name: web-entered
+    part: web
+    user: user1
+    method: GET
+    path: "/v1/bookings/{booking}"
+    status: 200
+    expect:
+      id: "{booking}"
+      status: entered
+    wait: 30

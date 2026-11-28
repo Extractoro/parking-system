@@ -1,13 +1,13 @@
 # C09 «Паркінги» — one Compose file for both parts of the joint project (Web + DPC).
 #   cp .env.example .env && docker compose up -d --build
 # Merged from web-interactions-course@49fc428 and distributed-parallel-computing-course@527d718.
-# Shared: one PostgreSQL (one migrations/ folder), one Kafka broker (`broker`, alias `kafka`),
+# Shared: one PostgreSQL (one db/migrations/ folder), one Kafka broker (`broker`, alias `kafka`),
 # one Prometheus and Grafana. Everything else belongs to one part: Web under ./web, DPC under ./dpc.
 #
 # Profiles (the default set must fit into memory; see README.md, section 5):
 #   (none)          core of both courses
-#   observability   prometheus, grafana, kafka-ui, otel-collector, jaeger
-#   extras          redis, keycloak, ray-worker-extra, spark-history
+#   observability   prometheus, grafana, kafka-ui
+#   extras          ray-worker-extra, spark-history
 #   tools           generator (DPC lab 4 data, one-off: docker compose run --rm generator)
 # Example: docker compose --profile observability up -d
 
@@ -15,19 +15,16 @@
 # Web part (./web)
 # ---------------------------------------------------------------------------------------------
 x-server: &server
-  build: ./web/server
+  build:
+    context: .
+    dockerfile: services/web/Dockerfile
   image: project-web:${APP_TAG:-dev}
   environment: &server-env
     DATABASE_URL: postgresql://app:app@postgres:5432/app
     KAFKA_BOOTSTRAP: broker:9092
     EXTERNAL_URL: http://external-sim:8000
-    REDIS_URL: redis://redis:6379/0
     FLAGS_URL: http://flags:8016
-    OIDC_ISSUER: http://localhost:8180/realms/project
-    OIDC_INTERNAL_URL: http://keycloak:8180/realms/project
     CLIENT_ORIGIN: ${WEB_CLIENT_ORIGIN:-http://localhost:5173}
-    OTEL_ENABLED: ${OTEL_ENABLED:-off}
-    OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
     INVARIANT_MODE: ${INVARIANT_MODE:-protected}
     POOL_SIZE: ${POOL_SIZE:-10}
     RATE_LIMIT_PER_MIN: ${RATE_LIMIT_PER_MIN:-120}
@@ -52,7 +49,9 @@ x-after-broker: &after-broker
 # DPC part (./dpc)
 # ---------------------------------------------------------------------------------------------
 x-api: &api
-  build: ./dpc/api
+  build:
+    context: .
+    dockerfile: services/dpc/Dockerfile
   image: project-dpc-api:${APP_TAG:-dev}
   environment: &api-env
     DATABASE_URL: postgresql://app:app@postgres:5432/app
@@ -87,8 +86,8 @@ x-ray-node: &ray-node
 
 x-spark: &spark
   build:
-    context: ./dpc
-    dockerfile: spark/Dockerfile
+    context: .
+    dockerfile: services/analytics/Dockerfile
   image: project-dpc-spark:${APP_TAG:-dev}
   environment: &spark-env
     SPARK_CONF_DIR: /opt/spark-conf
@@ -100,8 +99,8 @@ x-spark: &spark
     WATERMARK_MINUTES: ${WATERMARK_MINUTES:-5}
   volumes:
     - data:/data
-    - ./dpc/spark/jobs:/jobs:ro
-    - ./dpc/configs/spark/spark-defaults.conf:/opt/spark-conf/spark-defaults.conf:ro
+    - ./services/analytics/jobs:/jobs:ro
+    - ./services/analytics/spark-defaults.conf:/opt/spark-conf/spark-defaults.conf:ro
   restart: unless-stopped
 
 x-spark-worker: &spark-worker
@@ -118,7 +117,9 @@ x-spark-worker: &spark-worker
     - spark-master
 
 x-coordinator: &coordinator
-  build: ./dpc/coordinator
+  build:
+    context: .
+    dockerfile: services/coordinator/Dockerfile
   image: project-dpc-coordinator:${APP_TAG:-dev}
   environment: &coordinator-env
     ETCD_URL: http://etcd:2379
@@ -173,8 +174,8 @@ services:
       MIGRATIONS_DIR: /migrations
       MIGRATE_TO: ${MIGRATE_TO:-}
     volumes:
-      - "./configs/migrate:/migrate:ro"
-      - "./migrations:/migrations:ro"
+      - "./db/migrate.sh:/migrate/migrate.sh:ro"
+      - "./db/migrations:/migrations:ro"
     depends_on:
       postgres:
         condition: service_healthy
@@ -217,14 +218,14 @@ services:
       BOOTSTRAP: broker:9092
       TOPICS: "domain-events:3 domain-events.dlq:1 notifications:3 ${EVENTS_TOPIC:-barrier-events}:${EVENTS_PARTITIONS:-1}"
     volumes:
-      - "./web/configs/broker/kafka:/scripts:ro"
+      - "./infra/kafka:/scripts:ro"
     depends_on:
       broker:
         condition: service_healthy
     restart: "no"
 
   # ===========================================================================================
-  # Web: nginx :8080 -> app-a/app-b(/app-canary), gateways, outbox publisher, worker, relay, router
+  # Web: nginx :8080 -> app-a/app-b(/app-canary), gateways, outbox publisher, worker, relay
   # ===========================================================================================
   app-a:
     <<: *server
@@ -256,8 +257,8 @@ services:
     environment:
       CANARY_WEIGHT: "${CANARY_WEIGHT:-0}"
     volumes:
-      - ./web/configs/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
-      - ./web/configs/nginx/start.sh:/etc/nginx/start.sh:ro
+      - ./infra/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./infra/nginx/start.sh:/etc/nginx/start.sh:ro
     ports:
       - "${NGINX_PORT:-8080}:80"
     depends_on:
@@ -273,7 +274,7 @@ services:
     command:
       - "python"
       - "-m"
-      - "app.publisher"
+      - "parking_web.messaging.publisher"
     environment:
       <<: *server-env
       INSTANCE: publisher
@@ -283,7 +284,7 @@ services:
     command:
       - "python"
       - "-m"
-      - "app.worker"
+      - "parking_web.messaging.worker"
     environment:
       <<: *server-env
       INSTANCE: worker
@@ -295,7 +296,7 @@ services:
     command:
       - "python"
       - "-m"
-      - "app.relay"
+      - "parking_web.messaging.relay"
     environment:
       <<: *server-env
       INSTANCE: relay
@@ -303,22 +304,11 @@ services:
       DPC_URL: http://api:8000
       DPC_TOKEN: ${API_TOKEN:-dev-token}
     depends_on: *after-broker
-  router:
-    <<: *server
-    command:
-      - "python"
-      - "-m"
-      - "app.router"
-    environment:
-      <<: *server-env
-      INSTANCE: router
-      GROUP_ID: router
-    depends_on: *after-broker
   gateway-a:
     <<: *server
     command:
       - "uvicorn"
-      - "app.gateway:app"
+      - "parking_web.gateway.app:app"
       - "--host"
       - "0.0.0.0"
       - "--port"
@@ -338,7 +328,7 @@ services:
     <<: *server
     command:
       - "uvicorn"
-      - "app.gateway:app"
+      - "parking_web.gateway.app:app"
       - "--host"
       - "0.0.0.0"
       - "--port"
@@ -357,7 +347,9 @@ services:
 
   # Barrier simulator of card C09 (lab 4): POST /open, 1-3 s, 10 % "no connection" (503).
   external-sim:
-    build: ./web/tools/external-sim
+    build:
+      context: .
+      dockerfile: services/external-sim/Dockerfile
     environment:
       SIM_NAME: ${SIM_NAME:-barrier}
       SIM_ROUTE: ${SIM_ROUTE:-/open}
@@ -381,32 +373,10 @@ services:
       - "--uri"
       - "file:/etc/flagd/flags.json"
     volumes:
-      - ./web/configs/flags:/etc/flagd:ro
+      - ./infra/flags:/etc/flagd:ro
     ports:
       - "${FLAGS_PORT:-8099}:8016"
     restart: unless-stopped
-
-  redis:
-    profiles: ["extras"]
-    image: redis:8.10.2
-    ports:
-      - "${REDIS_PORT:-6379}:6379"
-  keycloak:
-    profiles: ["extras"]
-    image: quay.io/keycloak/keycloak:26.8.1
-    command:
-      - "start-dev"
-      - "--import-realm"
-      - "--http-port=8180"
-      - "--hostname=http://localhost:8180"
-      - "--hostname-backchannel-dynamic=true"
-    environment:
-      KC_BOOTSTRAP_ADMIN_USERNAME: admin
-      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
-    volumes:
-      - ./web/configs/keycloak:/opt/keycloak/data/import:ro
-    ports:
-      - "8180:8180"
 
   # ===========================================================================================
   # DPC: api :8000, Ray, Spark (batch + stream), etcd + coordinators
@@ -510,7 +480,7 @@ services:
     restart: "no"
     volumes:
       - data:/data
-      - ./dpc/tools:/tools:ro
+      - ./tools:/tools:ro
     entrypoint:
       - "python"
       - "/tools/generator/generate_history.py"
@@ -525,7 +495,7 @@ services:
       - "sh"
       - "-c"
       - "mkdir -p /data/spark-events && exec spark-submit --master spark://spark-master:7077 --conf spark.ui.port=4041 --conf
-        spark.cores.max=2 --conf spark.executor.memory=1g /jobs/stream.py"
+        spark.cores.max=1 --conf spark.executor.memory=1g /jobs/stream.py"
     # lab 5: the main run reads barrier-events (run main, checkpoint /data/checkpoints/main); the runs of the
     # experiments are separate containers of this service with their own topic, RUN_ID and checkpoint
     # (experiments/dpc_lr5.py, README section of DPC lab 5)
@@ -537,6 +507,7 @@ services:
       EVENTS_FILE: ${STREAM_EVENTS_FILE:-/data/events/normal.jsonl}
       WINDOW_MINUTES: ${WINDOW_MINUTES:-5}
       TRACK_EVENTS: ${TRACK_EVENTS:-0}
+      TRIGGER_SECONDS: ${STREAM_TRIGGER_SECONDS:-5}
     ports:
       - "${SPARK_STREAM_UI_PORT:-4041}:4041"
     depends_on:
@@ -590,21 +561,11 @@ services:
     depends_on:
       broker:
         condition: service_healthy
-  otel-collector:
-    profiles: ["observability"]
-    image: otel/opentelemetry-collector:0.163.1
-    volumes:
-      - ./web/configs/otel/collector.yaml:/etc/otelcol/config.yaml:ro
-  jaeger:
-    profiles: ["observability"]
-    image: jaegertracing/jaeger:2.22.0
-    ports:
-      - "${JAEGER_PORT:-16686}:16686"
   prometheus:
     profiles: ["observability"]
     image: prom/prometheus:v3.15.0
     volumes:
-      - ./configs/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
     ports:
       - "${PROMETHEUS_PORT:-9090}:9090"
   grafana:
@@ -615,8 +576,8 @@ services:
       GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
       GF_SECURITY_ADMIN_PASSWORD: admin
     volumes:
-      - ./configs/grafana/provisioning:/etc/grafana/provisioning:ro
-      - ./configs/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/grafana/dashboards:/var/lib/grafana/dashboards:ro
     ports:
       - "${GRAFANA_PORT:-3000}:3000"
 

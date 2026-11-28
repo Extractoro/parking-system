@@ -1,0 +1,31 @@
+# One uv workspace for the Python services that share code: parking_common, parking_web, parking_dpc.
+# coordinator, analytics (Spark) and external-sim have their own images and are not members.
+#
+#   uv run --only-group test pytest services/web/tests services/dpc/tests   # tests against the running stand
+[tool.uv.workspace]
+members = ["services/common", "services/web", "services/dpc"]
+exclude = ["services/coordinator", "services/analytics", "services/external-sim"]
+
+[dependency-groups]
+# The tests talk to the running stand over HTTP and SQL; they import only pure modules of the packages
+# (pythonpath below), so the service dependencies (Ray, Kafka) are not installed on the host.
+test = [
+    "pytest>=9.0",
+    "httpx>=0.28.1",
+    "psycopg[binary]>=3.3.6",
+    "websockets>=15.0",
+    "numpy>=2.3",
+    "pyarrow>=26",
+]
+dev = ["ruff>=0.17.1"]
+
+[tool.pytest.ini_options]
+pythonpath = ["services/common", "services/web", "services/dpc", "services/web/tests", "services/dpc/tests"]
+addopts = "--import-mode=importlib"
+
+[tool.ruff]
+line-length = 120
+target-version = "py314"
+
+[tool.ruff.lint.isort]
+known-first-party = ["parking_common", "parking_web", "parking_dpc"]

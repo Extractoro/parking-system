@@ -1,0 +1,6 @@
+
+== ev-booking off (infra/flags/flags.json, flagd rereads it; cache 5 s)
+scenarios {'passed': 1} statuses {'200': 1, '422': 1} p95_s 0.04862769998726435
+
+== ev-booking on (infra/flags/flags.json, flagd rereads it; cache 5 s)
+scenarios {'passed': 1} statuses {'200': 1, '201': 1} p95_s 0.07615890001761727

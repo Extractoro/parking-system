@@ -1,0 +1,23 @@
+
+== two clients of user1 listen; 50 bookings at once; gateway-a stopped for 10 s meanwhile
+clients A (gateway-a, then nginx) and B (gateway-b, then nginx) of user1 started
+ Container parking-system-gateway-a-1  Stopping
+ Container parking-system-gateway-a-1  Stopped
+scenarios {'passed': 50} statuses {'201': 50} p95_s 0.2986838000069838
+ Container parking-system-postgres-1  Waiting
+ Container parking-system-broker-1  Waiting
+ Container parking-system-postgres-1  Healthy
+ Container parking-system-broker-1  Healthy
+ Container parking-system-migrate-1  Starting
+ Container parking-system-broker-init-1  Starting
+ Container parking-system-broker-init-1  Started
+ Container parking-system-migrate-1  Started
+ Container parking-system-broker-init-1  Waiting
+ Container parking-system-migrate-1  Waiting
+ Container parking-system-migrate-1  Exited
+ Container parking-system-broker-init-1  Exited
+ Container parking-system-gateway-a-1  Starting
+ Container parking-system-gateway-a-1  Started
+{"client": "A", "head": 1152, "applied": 1152, "in_order_once": true, "skipped_repeats": 13, "sessions": 41, "close_codes": {"1000": 41}}
+{"client": "B", "head": 1152, "applied": 1152, "in_order_once": true, "skipped_repeats": 9, "sessions": 39, "close_codes": {"1000": 38, "None": 1}}
+O5.3: every position 1..head applied exactly once by both clients: True

@@ -1,0 +1,4 @@
+scenarios={'passed': 1} requests=211 skipped_starts=0
+results: runs\web-lr1-20261128-122137
+scenarios {'passed': 1} statuses {'200': 207, '201': 1, '404': 1, '422': 1, '400': 1} p95_s 0.03425180003978312
+by label: {('bad-cursor', '400'): 1, ('catalog', '200'): 1, ('health', '200'): 3, ('hours', '200'): 2, ('invalid', '422'): 1, ('list-page', '200'): 200, ('login', '200'): 1, ('missing', '404'): 1, ('normal', '201'): 1}

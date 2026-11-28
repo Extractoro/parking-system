@@ -1,0 +1,30 @@
+[project]
+name = "parking-dpc"
+version = "0.1.0"
+description = "DPC service of C09 «Паркінги»: api, entry queue, Ray tasks, reports, panel, tariff"
+requires-python = ">=3.14"
+dependencies = [
+    "parking-common",
+    "fastapi>=0.149.0",
+    "uvicorn[standard]>=0.54.0",
+    "psycopg[binary,pool]>=3.3.6",
+    "httpx>=0.28.1",
+    # the same Ray version runs in api (the client), ray-head and ray-worker: one image, one lock
+    "ray[default]==2.59.0",
+    "py-spy>=0.4.2",
+    # lab 2: the integral is computed in numpy blocks
+    "numpy>=2.3",
+    # lab 4: the reference of the Spark report reads the Parquet set without Spark
+    "pyarrow>=26",
+]
+
+[tool.uv.sources]
+parking-common = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.8.22,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "parking_dpc"
+module-root = ""

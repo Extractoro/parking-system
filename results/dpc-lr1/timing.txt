@@ -1,8 +1,11 @@
-300 requests, 20 clients, GET poll 50 ms, 26.5 s; states {'done': 135, 'rejected': 165, 'failed': 0}
-interval              n      p50      p95      p99      max   ms
-post_http_ms        300     28.0    132.9    168.1    191.5
-queue_wait_ms       300   1305.0   1596.5   1710.9   1761.2
-processing_ms       300    343.5    529.7    572.8    613.4
-total_ms            300   1647.1   2022.7   2153.9   2291.9
-delivery_wait_ms    300     48.7    107.6    134.9    179.7
-order received <= started <= finished <= delivered: 300 of 300 ok
+
+== O1.5: EXECUTION=local, WORKERS=4: 300 cars enter and leave center, 20 at once; GET of the state every 50 ms
+scenarios={'passed': 300} requests=4609 skipped_starts=1031
+results: runs\dpc-lr1-timing-20261128-094828
+scenarios {'passed': 300} statuses {'202': 525, '200': 4084} p95_s 0.33305520002613775
+by label: {('entry', '202'): 300, ('entry-state', '200'): 3784, ('exit', '202'): 225, ('garage', '200'): 300}
+queue_wait_ms     n=100 p50=976.9 p95=1394.3 p99=1430.3 max=1497.9
+processing_ms     n=100 p50=346.6 p95=530.3 p99=563.4 max=568.7
+total_ms          n=100 p50=1325.4 p95=1770.6 p99=1831.7 max=1946.5
+delivery_wait_ms  n=100 p50=88.9 p95=268.2 p99=311.5 max=325.3
+{'latency_ms': {'p50': 13.6, 'p95': 85.2, 'p99': 286.3}, 'queue_length': 0, 'in_flight': 0, 'finished_done': 450, 'finished_rejected': 75}

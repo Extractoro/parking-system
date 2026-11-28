@@ -1,0 +1,27 @@
+
+== 20 connections through nginx, kept 40 s; gateway-b restarted at 10 s (tools/ws-fleet.mjs, every 2 s)
+{ not_connected: 20 }
+{ 'gateway-b': 10, 'gateway-a': 10 }
+{ 'gateway-b': 10, 'gateway-a': 10 }
+{ 'gateway-b': 10, 'gateway-a': 10 }
+{ 'gateway-b': 10, 'gateway-a': 10 }
+{ 'gateway-b': 10, 'gateway-a': 10 }
+{ 'gateway-b': 8, 'gateway-a': 12 }
+{ 'gateway-b': 6, 'gateway-a': 14 }
+{ 'gateway-b': 4, 'gateway-a': 16 }
+{ 'gateway-b': 2, 'gateway-a': 18 }
+{ 'gateway-a': 20 }
+-- gateway-b restarted
+{ 'gateway-a': 20 }
+{ 'gateway-a': 20 }
+{ 'gateway-a': 20 }
+{ 'gateway-a': 20 }
+{ 'gateway-a': 20 }
+{ 'gateway-a': 20 }
+{ 'gateway-a': 20 }
+{ 'gateway-a': 20 }
+{ 'gateway-a': 20 }
+final: { 'gateway-a': 20 } errors: 0; not connected: 0
+
+== another Origin: every handshake is refused (403 before accept)
+final: { not_connected: 4 } errors: 72; not connected: 4

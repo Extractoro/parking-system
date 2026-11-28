@@ -1,0 +1,57 @@
+# Web lab 6 (O6.1): the steps of the change on their own clean database, apart from the stand.
+# experiments/run.sh web-lr6-steps starts it as the Compose project parking-steps (own volume, own port 8011):
+#   postgres + migrate (only the migration files copied into runs/steps/migrations, step by step),
+#   app (project-web:${APP_TAG}: lr5 = version N, dev = N+1) and flags (a copy of flags.json in runs/steps/flags).
+name: parking-steps
+
+services:
+  postgres:
+    image: postgres:17.11
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: app
+    volumes:
+      - steps-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d app"]
+      interval: 2s
+      retries: 30
+
+  migrate:
+    image: postgres:17.11
+    command: ["sh", "/migrate/migrate.sh"]
+    environment:
+      DATABASE_URL: postgresql://app:app@postgres:5432/app
+      MIGRATIONS_DIR: /migrations
+    volumes:
+      - ../../db/migrate.sh:/migrate/migrate.sh:ro
+      - ../../runs/steps/migrations:/migrations:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  app:
+    image: project-web:${APP_TAG:-lr5}
+    environment:
+      DATABASE_URL: postgresql://app:app@postgres:5432/app
+      FLAGS_URL: http://flags:8016
+      INSTANCE: steps-app
+      FAULTS: "off"
+    volumes:
+      - ../../tools:/tools:ro
+    ports:
+      - "8011:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  flags:
+    image: ghcr.io/open-feature/flagd:v0.18.0
+    command: ["start", "--uri", "file:/etc/flagd/flags.json"]
+    volumes:
+      - ../../runs/steps/flags:/etc/flagd:ro
+
+volumes:
+  steps-pgdata:

@@ -1,6 +1,15 @@
-/health 10/s on one connection; compute p=4, n=600000000, 10 jobs back to back
 
-| phase | samples | p50 ms | p95 ms | p99 ms | max ms |
-|---|---|---|---|---|---|
-| idle | 50 | 2.8 | 4.9 | 11.1 | 11.1 |
-| compute p=4 | 217 | 3.0 | 8.0 | 12.8 | 15.5 |
+== /health from one sender while 10 computations p = 4, n = 6e8 run
+scenarios {'passed': 1} statuses {'429': 1, '202': 1, '200': 28} p95_s 0.043486000038683414
+scenarios {'passed': 1} statuses {'202': 1, '200': 26} p95_s 0.027420800004620105
+scenarios {'passed': 1} statuses {'202': 1, '200': 32} p95_s 0.022357900044880807
+scenarios {'passed': 1} statuses {'202': 1, '200': 20} p95_s 0.03177709999727085
+scenarios {'passed': 1} statuses {'202': 1, '200': 22} p95_s 0.02679939998779446
+scenarios {'passed': 1} statuses {'202': 1, '200': 21} p95_s 0.03838959999848157
+scenarios {'passed': 1} statuses {'202': 1, '200': 19} p95_s 0.02535030001308769
+scenarios {'passed': 1} statuses {'202': 1, '200': 18} p95_s 0.05351530003827065
+scenarios {'passed': 1} statuses {'202': 1, '200': 19} p95_s 0.021624999993946403
+scenarios {'passed': 1} statuses {'429': 1, '202': 1, '200': 19} p95_s 0.03992090001702309
+6000 requests, 1 parallel, 26.20 s, 229.0 req/s
+statuses: 200 x 6000
+client latency, ms: p50 3, p95 9, p99 13, max 69

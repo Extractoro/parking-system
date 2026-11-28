@@ -1,8 +1,0 @@
-$ pytest web/server/tests -q   (stream stopped)
-...................................................................      [100%]
-67 passed in 345.93s (0:05:45)
-
-# the same suite with the whole default set incl. the DPC stream service (broker ~170 % CPU, outbox publish lag up to 24 s): timing failures, a different test each run
-FAILED web\server\tests\test_lr4.py::test_7_booking_created_event_is_in_the_outbox
-1 failed, 66 passed in 488.45s (0:08:08)
-(first full run: 2 failed, 65 passed - test_lr3 test_3, test_lr5 test_1 (TimeoutError); both pass alone)
