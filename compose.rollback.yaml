@@ -1,0 +1,17 @@
+# Web lab 6 (O6.1): the processes of version N (image project-web:lr5, tag web-lr5) have the module paths of
+# that version (app.*), the current compose.yaml starts parking_web.*. For a rollback to N, add this file:
+#
+#   COMPOSE_FILE=compose.yaml:compose.rollback.yaml COMPOSE_PATH_SEPARATOR=: APP_TAG=lr5 BUILD=0 sh tools/rolling-update.sh
+#
+# app-a and app-b use the CMD of the image (uvicorn app.main:app). Back to N+1: the same command without this file.
+services:
+  publisher:
+    command: ["python", "-m", "app.publisher"]
+  worker:
+    command: ["python", "-m", "app.worker"]
+  relay:
+    command: ["python", "-m", "app.relay"]
+  gateway-a:
+    command: ["uvicorn", "app.gateway:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
+  gateway-b:
+    command: ["uvicorn", "app.gateway:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
