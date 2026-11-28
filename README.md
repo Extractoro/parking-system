@@ -84,6 +84,7 @@ cp .env.example .env
 docker compose up -d --build          # образи збираються з кореня; migrate застосовує міграції сам
 docker compose run --rm generator     # дані DPC ЛР4 у томі: small, 10⁵ рядків (потрібні тестам ЛР4)
 docker compose run --rm generator --out /data/c09/big --rows 10000000 --jobs 4   # big, 10⁷ (досліди ЛР4, 1 хв)
+docker compose run --rm --entrypoint sh generator /tools/generator/events_c09.sh  # події DPC ЛР5 (досліди ЛР5)
 ```
 
 У Git Bash на Windows шляхи `/data/...` в аргументах треба захистити від перетворення: `MSYS_NO_PATHCONV=1 docker compose ...`.

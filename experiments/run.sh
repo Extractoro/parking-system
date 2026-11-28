@@ -435,7 +435,8 @@ stream_run() {  # <run> <file> [ENV=...]: an independent run of the service stre
   env STREAM_TOPIC="barrier-events-$run" STREAM_RUN_ID="$run" STREAM_EVENTS_FILE="/data/events/$file" "$@" \
     docker compose up -d --no-deps --force-recreate stream >/dev/null 2>&1
   sleep 40  # the driver starts and subscribes (Spark), the panel_run row is written at its start
-  docker compose cp "stream:/data/events/$file" "runs/$file" >/dev/null 2>&1
+  docker compose cp "stream:/data/events/$file" "runs/$file" >/dev/null 2>&1 ||
+    { echo "no /data/events/$file: docker compose run --rm --entrypoint sh generator /tools/generator/events_c09.sh"; return 1; }
 }
 send() { uv run tools/jsonl_to_kafka.py "runs/$1" "barrier-events-$2" --key garage_id --bootstrap localhost:9094 --pace-ms ${3:-2} | tail -1; }
 stream_default() { docker compose up -d --no-deps --force-recreate stream >/dev/null 2>&1; }
