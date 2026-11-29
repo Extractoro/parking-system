@@ -485,13 +485,13 @@ dpc_lr5_lateness() {
   say "O5.3: late.jsonl with the watermark of 2 and 5 minutes: events counted by the stream and by the batch"
   for wm in 2 5; do
     local run="late$wm-$STAMP"
-    # an hour of event time is replayed in a minute, so one micro-batch holds minutes of event time: a late event that
-    # comes in the same micro-batch as newer ones is not dropped yet (the watermark moves between micro-batches).
-    # How many are dropped depends on the length of a micro-batch, that is on the load of the stand
+    # 20 ms between events: the hour of event time goes in 4 min, a 5 s micro-batch holds about 1.25 min of it, less
+    # than the watermark, so it moves between the late events as in real time (the watermark moves only between
+    # micro-batches: a late event in the same micro-batch as newer ones would not be dropped yet)
     stream_run "$run" late.jsonl STREAM_WATERMARK_MINUTES=$wm
     # the send moments: the start and the end of tools/jsonl_to_kafka.py (paced, file order); the clock of
     # PostgreSQL, which writes panel_window.written_at, against the clock of this host
-    local t0 t1 offset; t0=$(date +%s%3N); send late.jsonl "$run" 5; t1=$(date +%s%3N)
+    local t0 t1 offset; t0=$(date +%s%3N); send late.jsonl "$run" 20; t1=$(date +%s%3N)
     offset=$(( $(docker compose exec -T postgres date +%s%3N | tr -d '
 ') - $(date +%s%3N) ))
     workload dpc/lr5_panel.py "dpc-lr5-late-$wm" --set run="$run" --set late=yes --scenario-timeout 600 | grep '^scenarios {'
