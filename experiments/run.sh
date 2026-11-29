@@ -249,9 +249,9 @@ web_lr6_compat() {  # client N against the server N+1, events of schema 1 for th
 }
 
 # ------------------------------------------------------------------ DPC
-# tools/load.py runs inside the Compose network (image of the service generator, which mounts tools/): from the
+# tools/load.py runs inside the Compose network (service load: tools/ mounted, one CPU): from the
 # Windows host every new connection goes through the port proxy of Docker Desktop, which then limits the client
-LOAD="docker compose run --rm --no-deps -T -v ./experiments:/experiments:ro --entrypoint python generator /tools/load.py"
+LOAD="docker compose run --rm --no-deps -T load"
 API=http://api:8000
 AUTH="Authorization: Bearer $TOKEN"
 py() { $PY python experiments/report.py "$@"; }  # the small formatters of the outputs below

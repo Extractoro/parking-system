@@ -80,6 +80,7 @@ x-api: &api
 
 x-ray-node: &ray-node
   <<: *api
+  cpu_shares: 256
   shm_size: 1g
   depends_on:
     - ray-head
@@ -89,6 +90,9 @@ x-spark: &spark
     context: .
     dockerfile: services/analytics/Dockerfile
   image: project-dpc-spark:${APP_TAG:-dev}
+  # CPU under contention goes to the services that answer requests (api 2048, the default 1024); the background
+  # computations of Spark and Ray get 256. A share only matters when the CPUs are busy
+  cpu_shares: 256
   environment: &spark-env
     SPARK_CONF_DIR: /opt/spark-conf
     DATABASE_URL: postgresql://app:app@postgres:5432/app
@@ -386,6 +390,7 @@ services:
     environment:
       <<: *api-env
       INSTANCE: api
+    cpu_shares: 2048
     ports:
       - "${API_PORT:-8000}:8000"
     cap_add:
@@ -407,6 +412,7 @@ services:
       - "--num-cpus=1"
       - "--metrics-export-port=8080"
       - "--block"
+    cpu_shares: 256
     environment:
       <<: *api-env
       INSTANCE: ray-head
@@ -488,6 +494,19 @@ services:
       - "--extend"
       - "/tools/generator/columns.c09.py"
     command: ["--out", "/data/c09/small"]
+  # tools/load.py (O1.2 of DPC, the kit tool) inside the Compose network, limited to one CPU so that the load
+  # generator does not take the CPUs of the stand it measures
+  load:
+    <<: *spark
+    profiles: ["tools"]
+    restart: "no"
+    cpus: 1
+    cpu_shares: 1024
+    volumes:
+      - ./tools:/tools:ro
+      - ./experiments:/experiments:ro
+    entrypoint: ["python", "/tools/load.py"]
+    command: ["--help"]
 
   stream:
     <<: *spark

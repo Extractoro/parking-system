@@ -192,7 +192,7 @@ relay передає відкритий шлагбаум у DPC. Обробни�
 
 | Пункт | Де | Команда | Результат |
 |---|---|---|---|
-| О1.2 обмежена черга | `queue/admission.py` | `experiments/run.sh dpc-lr1-overload` | 6000 запитів від 60 відправників (`tools/load.py` у мережі Compose, увесь стенд піднято, потік ЛР5 працює): 318×202, 5682×429; `/health` одночасно 1500 запитів, усі 200, p95 109 мс |
+| О1.2 обмежена черга | `queue/admission.py` | `experiments/run.sh dpc-lr1-overload` | 6000 запитів від 60 відправників (`tools/load.py` у мережі Compose, сервіс `load` з `cpus: 1`; увесь стенд піднято, потік ЛР5 працює), 3 прогони: 65-195×202, решта 429; `/health` одночасно по 1500 запитів, усі 200, p95 8, 8 і 26 мс. Під конкуренцією за CPU `api` має `cpu_shares: 2048`, Spark і Ray - 256 (без цього p95 109 мс) |
 | О1.4 захист ресурсу | `application/entries.py` (`admit`) | `dpc-lr1-race` | 200 в'їздів/виїздів 40 авто на 5 місць: `RESOURCE_MODE=unsafe` - `occupied` 5, усередині 14, `invariant_ok: false`; `locked` - 5 / 5, `true` |
 | О1.5 час і метрики | `queue/state.py`, `GET /metrics` | `dpc-lr1-timing` | `EXECUTION=local`, 4 обробники, 20 авто одночасно: очікування в черзі p50 977 мс, оброблення 347 мс, повне виконання p50 1325 мс, p95 1771 мс |
 | Д1.4 завершення | `queue/lifecycle.py` | `dpc-lr1-drain` | SIGTERM з повною чергою: `api.draining queued 50`, `api.drained count 58` за кілька секунд, кожен прийнятий запит дійшов до кінцевого стану |
