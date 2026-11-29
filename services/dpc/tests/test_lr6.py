@@ -6,10 +6,16 @@ generations of mall and center that the live coordinators hold. The tariff, the 
 garage are removed afterwards (the Web catalog lists garages with a tariff; the global check must stay clean).
 """
 
+import importlib
+import sys
+import threading
+import types
 import uuid
+from pathlib import Path
 
+import psycopg
 import pytest
-from dpc_support import make_garage
+from dpc_support import DB_URL, make_garage
 
 
 @pytest.fixture
@@ -127,3 +133,52 @@ def test_coordinator_reports_the_owner_of_the_role(api):
 def test_routes_require_the_token(api):
     for path in ("/v1/coordinator", "/v1/history", "/v1/history/check", "/v1/tariff"):
         assert api.get(path, headers={"Authorization": ""}).status_code == 401
+
+
+def test_a_timed_out_write_is_503_and_the_same_write_is_accepted_later(api, db, tgarage):
+    """The fence row held longer than the statement timeout (5 s): the write is cancelled by the database, the
+    answer is 503 problem+json with Retry-After (not 500), nothing is written, not even history; the same write with
+    the same generation, repeated after the row is free, is accepted."""
+    assert register(api, tgarage, "coordinator-a", 30).status_code == 200
+    with psycopg.connect(DB_URL, autocommit=False) as holder:
+        holder.execute("SELECT 1 FROM fence WHERE resource = %s FOR UPDATE", (f"tariff/{tgarage}",))
+        busy = write(api, tgarage, "coordinator-a", 30, 4100)
+        holder.rollback()
+    assert busy.status_code == 503, busy.text
+    assert busy.headers["retry-after"] == "1"
+    assert busy.headers["content-type"].startswith("application/problem+json")
+    assert busy.json()["type"].endswith("/tariff-busy")
+    assert tariff(db, tgarage) == {"minor_per_hour": 1000, "owner": None, "generation": None} or \
+        tariff(db, tgarage)["minor_per_hour"] == 1000
+    assert [h["reason"] for h in history(db, tgarage)] == ["registered"]
+
+    again = write(api, tgarage, "coordinator-a", 30, 4100)
+    assert again.status_code == 200 and again.json()["accepted"], again.text
+    assert tariff(db, tgarage) == {"minor_per_hour": 4100, "owner": "coordinator-a", "generation": 30}
+
+
+def test_the_coordinator_repeats_the_same_write_on_503(monkeypatch):
+    """put_tariff of the coordinator: a 503 (Busy) is followed by the same PUT with the same generation."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "coordinator"))
+    try:
+        main = importlib.import_module("main")
+    finally:
+        sys.path.pop(0)
+    calls = []
+
+    def fake_api(method, path, body=None):
+        calls.append((method, path, dict(body)))
+        if len(calls) == 1:
+            raise main.Busy(0.01)
+        return {"accepted": True}
+
+    monkeypatch.setattr(main, "api", fake_api)
+    lease = types.SimpleNamespace(lost=threading.Event())
+    assert main.put_tariff(lease, "mall", 3100, 42) is True
+    assert len(calls) == 2 and calls[0] == calls[1]
+    assert calls[0][2]["generation"] == 42 and calls[0][2]["minor_per_hour"] == 3100
+
+    calls.clear()
+    lease.lost.set()  # the role is lost while waiting: no second write
+    assert main.put_tariff(lease, "mall", 3100, 42) is False
+    assert len(calls) == 1

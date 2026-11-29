@@ -21,6 +21,7 @@ import asyncio
 from typing import Any
 
 from psycopg import AsyncConnection
+from psycopg.errors import QueryCanceled
 
 from parking_common import db
 from parking_common.jsonlog import log
@@ -61,6 +62,19 @@ async def register_generation(garage_id: str, owner: str, generation: int) -> di
 
 
 async def write_tariff(garage_id: str, minor_per_hour: int, owner: str, generation: int) -> dict[str, Any]:
+    """503 with Retry-After when the statement timeout cancels the transaction (the fence row is held too long or
+    the database is busy): nothing was written, not even the history row, so the coordinator repeats the same write
+    with the same generation and the fence decides it then."""
+    try:
+        return await _write_tariff(garage_id, minor_per_hour, owner, generation)
+    except QueryCanceled:
+        log("tariff.timeout", garage_id=garage_id, owner=owner, generation=generation)
+        raise Problem(503, "tariff-busy", "Tariff write timed out",
+                      "Nothing was written; repeat the write with the same generation",
+                      headers={"Retry-After": "1"}) from None
+
+
+async def _write_tariff(garage_id: str, minor_per_hour: int, owner: str, generation: int) -> dict[str, Any]:
     unfenced = not config.FENCING and garage_id == config.UNSAFE_GARAGE
     async with db.connection() as conn, conn.transaction():
         fence = await _fence(conn, garage_id)
