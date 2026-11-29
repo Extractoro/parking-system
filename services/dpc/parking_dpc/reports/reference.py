@@ -57,4 +57,4 @@ def signature(path: str | Path) -> tuple[tuple[str, int, int], ...]:
     """Names, sizes and modification times of the files of a set: a regenerated set is a new key."""
     root = Path(path)
     files = [root] if root.is_file() else sorted(p for p in root.rglob("*") if p.is_file())
-    return tuple((str(p), p.stat().st_size, p.stat().st_mtime_ns) for p in files)
+    return tuple((str(p), st.st_size, st.st_mtime_ns) for p, st in ((p, p.stat()) for p in files))

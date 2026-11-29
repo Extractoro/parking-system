@@ -18,7 +18,7 @@ async def start() -> None:
     st = queue.create()
     await _close_lost_requests()
     worker = dispatcher.worker if queue.ray_mode() else workers.worker
-    st.workers = [asyncio.create_task(worker(n), name=f"worker-{n}") for n in range(config.WORKERS)]
+    st.workers = [asyncio.create_task(worker(), name=f"worker-{n}") for n in range(config.WORKERS)]
     if queue.ray_mode():
         st.workers.append(asyncio.create_task(dispatcher.connect_ray(), name="ray-connect"))
     _install_sigterm()

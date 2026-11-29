@@ -25,6 +25,7 @@ from parking_common.problems import Problem
 from .. import config
 from ..domain import admission
 from ..domain.admission import FINAL, Entry, Verdict
+from ..domain.panel import iso
 from ..queue import state as queue
 from ..repo import entries as repo
 
@@ -32,7 +33,7 @@ Outcome = tuple[str, str | None, str | None]  # (done | rejected | failed, reaso
 
 
 def _iso(v: datetime | None) -> str | None:
-    return None if v is None else v.astimezone(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+    return None if v is None else iso(v)
 
 
 def view(row: dict[str, Any]) -> dict[str, Any]:

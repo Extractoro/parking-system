@@ -10,6 +10,9 @@ import json
 import time
 from typing import Any
 
+from parking_common.middleware import request_id_of
+from parking_common.problems import MEDIA_TYPE, Problem
+
 from .. import config, metrics
 from . import state as queue
 
@@ -34,11 +37,14 @@ class Admission:
 async def _refuse(scope: dict, send: Any, status: int, slug: str, title: str, retry_after: str) -> None:
     started = time.perf_counter()
     metrics.request_started()
-    body = json.dumps({"type": config.PROBLEM_BASE + slug, "title": title, "status": status,
-                       "detail": "The request was not accepted; repeat it later", "instance": "/v1/entries"}).encode()
-    headers = [(b"content-type", b"application/problem+json"), (b"content-length", str(len(body)).encode()),
+    body = json.dumps(Problem(status, slug, title, "The request was not accepted; repeat it later")
+                      .body("/v1/entries")).encode()
+    headers = [(b"content-type", MEDIA_TYPE.encode()), (b"content-length", str(len(body)).encode()),
                (b"retry-after", retry_after.encode()), (b"x-instance", config.INSTANCE.encode())]
-    origin = dict(scope["headers"]).get(b"origin")
+    request_headers = dict(scope["headers"])
+    # the same X-Request-ID rule as the middleware this fast path runs before
+    headers.append((b"x-request-id", request_id_of(request_headers.get(b"x-request-id", b"").decode("latin-1")).encode()))
+    origin = request_headers.get(b"origin")
     if origin is not None and origin.decode() == config.CLIENT_ORIGIN:  # the Barrier page must see the 429
         headers += [(b"access-control-allow-origin", origin),
                     (b"access-control-expose-headers", b"Location, Retry-After, X-Request-ID")]
