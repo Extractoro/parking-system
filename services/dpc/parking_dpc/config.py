@@ -20,8 +20,6 @@ CLIENT_ORIGIN = os.environ.get("CLIENT_ORIGIN", "http://localhost:8083")
 
 RAY_ADDRESS = os.environ.get("RAY_ADDRESS", "ray://localhost:10001")
 RUNNER_URL = os.environ.get("RUNNER_URL", "http://localhost:8000")
-KAFKA_BOOTSTRAP = os.environ.get("KAFKA_BOOTSTRAP", "localhost:9095")
-EVENTS_TOPIC = os.environ.get("EVENTS_TOPIC", "events")
 ETCD_URL = os.environ.get("ETCD_URL", "http://localhost:2379")
 
 # experiment modes: what each value changes is yours to write

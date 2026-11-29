@@ -1,6 +1,6 @@
 """DPC lab 5: the panel of the streaming job (O5.2, O5.4) and the same windows without Spark (O5.5).
 
-`windows(run)`: finalized windows written by the streaming job (panel_window); `batch(run)`: domain/panel.py over
+`runs()`: the runs of the streaming job (the Panel page picks one); `windows(run)`: finalized windows written by the streaming job (panel_window); `batch(run)`: domain/panel.py over
 the JSONL file the run was fed from (panel_run.events_file, else PANEL_BATCH_FILE), with the window and the
 watermark of that run. Windows are sorted by (window_start, garage_id); keys of the comparison: garage_id,
 window_start.
@@ -30,6 +30,12 @@ def compute_file(path: str, window_minutes: int, watermark_minutes: int) -> dict
     """compute() over a file; cached by name, size and modification time."""
     stat = os.stat(path)
     return _compute_file(path, stat.st_mtime_ns, stat.st_size, window_minutes, watermark_minutes)
+
+
+async def runs(limit: int) -> dict[str, Any]:
+    async with db.connection() as conn:
+        rows = await repo.runs(conn, limit)
+    return {"items": [{**r, "started_at": iso(r["started_at"])} for r in rows]}
 
 
 async def windows(run: str) -> dict[str, Any]:
