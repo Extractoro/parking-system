@@ -6,6 +6,7 @@ import BookingPage from './BookingPage'
 import BookingsPage from './BookingsPage'
 import ComputePage from './ComputePage'
 import CoordinatorPage from './CoordinatorPage'
+import PanelPage from './PanelPage'
 import ReportPage from './ReportPage'
 import { Header } from './components'
 import ErrorBoundary from './ErrorBoundary'
@@ -15,7 +16,7 @@ import type { View } from './shared'
 import { useNotifications } from './useNotifications'
 import { useUrlState } from './useUrlState'
 
-const VIEWS: View[] = ['book', 'bookings', 'access', 'barrier', 'compute', 'report', 'coordinator']
+const VIEWS: View[] = ['book', 'bookings', 'access', 'barrier', 'compute', 'report', 'panel', 'coordinator']
 
 export default function App() {
   const [params, setParams] = useUrlState()
@@ -72,6 +73,8 @@ export default function App() {
           <ComputePage />
         ) : view === 'report' ? (
           <ReportPage />
+        ) : view === 'panel' ? (
+          <PanelPage />
         ) : view === 'coordinator' ? (
           <CoordinatorPage />
         ) : view === 'barrier' ? (

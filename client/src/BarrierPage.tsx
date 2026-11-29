@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError } from './api'
 import { DPC_GARAGES, FINAL_STATES, dpc, eventTimeNow, type EntryRequest, type GarageState } from './dpc'
-import { AlertIcon, CheckCircle, Spinner, Wifi } from './icons'
+import { AlertIcon, CheckCircle, Spinner } from './icons'
 import { time } from './format'
+import { sleep } from './retry'
+import { DpcProblemAlert } from './components'
+import { usePolling } from './usePolling'
 
 const TZ = 'Europe/Kyiv'
 const POLL_MS = 1000
@@ -25,36 +28,17 @@ function reasonText(r: EntryRequest): string | null {
   return REASONS[r.reason] ?? r.reason
 }
 
-/** Problem Details of the DPC api in plain words. */
+/** Problem Details of the DPC api in plain words: the slugs of this page. */
+const BARRIER_PROBLEMS: Record<string, [string, string]> = {
+  'queue-full': ['The queue is full', 'The event was not accepted. Try again in a second.'],
+  'shutting-down': ['The service is shutting down', 'Accepted events are being finished. Send this one again later.'],
+  'garage-not-found': ['Unknown garage', 'Pick a garage from the list.'],
+  'event-id-reused': ['Event id already used', 'This event id belongs to another event.'],
+  'invalid-request': ['Check the form', 'Some fields are filled in incorrectly.'],
+}
+
 function DpcProblem({ error }: { error: unknown }) {
-  if (error instanceof ApiError && error.status === 0) {
-    return (
-      <div className="alert alert-warn" role="status">
-        <Wifi color="var(--accent)" />
-        <span>The DPC service is unavailable. Start it with docker compose up -d api.</span>
-      </div>
-    )
-  }
-  const e = error instanceof ApiError ? error : null
-  const slug = (e?.problem.type ?? '').split('/').pop()
-  const text: Record<string, [string, string]> = {
-    'queue-full': ['The queue is full', 'The event was not accepted. Try again in a second.'],
-    'shutting-down': ['The service is shutting down', 'Accepted events are being finished. Send this one again later.'],
-    'garage-not-found': ['Unknown garage', 'Pick a garage from the list.'],
-    'event-id-reused': ['Event id already used', 'This event id belongs to another event.'],
-    'invalid-request': ['Check the form', 'Some fields are filled in incorrectly.'],
-    unauthorized: ['Wrong API token', 'Set VITE_DPC_TOKEN in client/.env.local.'],
-  }
-  const [title, detail] = text[slug ?? ''] ?? [e?.problem.title ?? 'Something went wrong', e?.problem.detail ?? String(error)]
-  return (
-    <div className="alert alert-danger" role="alert">
-      <AlertIcon color="var(--danger)" size={20} />
-      <div className="alert-body">
-        <strong>{title}</strong>
-        <span>{detail}</span>
-      </div>
-    </div>
-  )
+  return <DpcProblemAlert error={error} texts={BARRIER_PROBLEMS} start="docker compose up -d api" />
 }
 
 function GarageCard({ garage, error }: { garage: GarageState | null; error: unknown }) {
@@ -182,16 +166,8 @@ export default function BarrierPage({
     }
   }, [garageId])
 
-  useEffect(() => {
-    alive.current = true
-    setGarage(null)
-    void refresh()
-    const timer = setInterval(() => void refresh(), POLL_MS)
-    return () => {
-      alive.current = false
-      clearInterval(timer)
-    }
-  }, [refresh])
+  useEffect(() => setGarage(null), [garageId]) // another garage: no old state while the first answer comes
+  usePolling(alive, refresh, POLL_MS)
 
   async function send(e: React.FormEvent) {
     e.preventDefault()
@@ -221,7 +197,7 @@ export default function BarrierPage({
         } catch (err) {
           if (!(err instanceof ApiError) || err.status !== 429 || attempt >= MAX_ATTEMPTS) throw err
           setNote(`The queue is full, trying again (${attempt}/${MAX_ATTEMPTS - 1})…`)
-          await new Promise((r) => setTimeout(r, (err.retryAfter ?? 1) * 1000))
+          await sleep((err.retryAfter ?? 1) * 1000)
         }
       }
       setNote(null)
@@ -229,7 +205,7 @@ export default function BarrierPage({
       // follow the request until its final state (the first such read is the delivery mark)
       let current = accepted
       while (!FINAL_STATES.includes(current.state)) {
-        await new Promise((r) => setTimeout(r, 300))
+        await sleep(300)
         current = await dpc.entry(current.id)
         if (alive.current) setLast(current)
       }

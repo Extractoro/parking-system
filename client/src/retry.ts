@@ -2,7 +2,9 @@
 // after a lost answer gets the stored result instead of booking twice.
 import { ApiError } from './api'
 
-export const RETRY = {
+export const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
+
+const RETRY = {
   baseMs: 500,
   capMs: 8000,
   attempts: 5, // the first try and up to 4 retries
@@ -23,7 +25,7 @@ export function isRetryable(e: unknown): boolean {
 }
 
 /** Full jitter: random in [0, min(cap, base * 2^attempt)), but never less than Retry-After. */
-export function backoffMs(attempt: number, retryAfterS: number | null, random = Math.random): number {
+function backoffMs(attempt: number, retryAfterS: number | null, random = Math.random): number {
   const ceiling = Math.min(RETRY.capMs, RETRY.baseMs * 2 ** attempt)
   return Math.max(Math.floor(random() * ceiling), (retryAfterS ?? 0) * 1000)
 }
@@ -42,7 +44,7 @@ export async function withRetries<T>(fn: () => Promise<T>, onRetry?: (info: Atte
       const wait = backoffMs(attempt, err instanceof ApiError ? err.retryAfter : null)
       if (waited + wait > RETRY.budgetMs) throw err
       onRetry?.({ attempt: attempt + 2, of: RETRY.attempts, waitMs: wait, error: err })
-      await new Promise((r) => setTimeout(r, wait))
+      await sleep(wait)
       waited += wait
     }
   }

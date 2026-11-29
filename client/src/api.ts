@@ -3,7 +3,7 @@
 
 export const API_URL: string = import.meta.env.VITE_API_URL ?? 'http://localhost:8080'
 
-export interface Problem {
+interface Problem {
   type?: string
   title?: string
   status?: number
@@ -43,7 +43,7 @@ export interface Level {
 export type SpotType = 'regular' | 'ev'
 
 /** GET /v1/garages with the feature switches of the server (lab 6) */
-export interface Catalog {
+interface Catalog {
   garages: Garage[]
   /** the flag ev-booking: only then the client offers the choice of the spot type */
   evBooking: boolean
@@ -68,7 +68,7 @@ export interface HourSlot {
   ev_spots?: number
 }
 
-export interface LevelHours {
+interface LevelHours {
   level_id: string
   garage_id: string
   day: string
@@ -117,12 +117,12 @@ function retryAfterOf(headers: Headers): number | null {
   return Number.isFinite(v) && v > 0 ? v : null
 }
 
-export interface BookingPage {
+interface BookingPage {
   items: Booking[]
   next_cursor: string | null
 }
 
-export interface BookingCreate {
+interface BookingCreate {
   level_id: string
   from_hour: string
   hours: number
@@ -151,7 +151,7 @@ export interface Notice {
   created_at: string
 }
 
-export interface NoticePage {
+interface NoticePage {
   items: Notice[]
   next_after: number | null
 }
@@ -197,20 +197,25 @@ export function setUnauthorizedHandler(handler: (() => void) | null): void {
   onUnauthorized = handler
 }
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<{ body: T; headers: Headers }> {
+/** One HTTP request of the client (Web and DPC): a timeout, the JSON body, a failed answer -> ApiError with
+ *  the Problem Details, X-Request-ID and Retry-After. `beforeError` sees the status of every answer first. */
+export async function sendJson<T>(
+  url: string,
+  init: RequestInit,
+  { token, unavailable, onStatus }: { token: string | null; unavailable: string; onStatus?: (status: number) => void },
+): Promise<{ body: T; headers: Headers }> {
   const headers = new Headers(init.headers)
-  const sent = session
-  if (sent) headers.set('Authorization', `Bearer ${sent.access_token}`)
+  if (token) headers.set('Authorization', `Bearer ${token}`)
   if (init.body) headers.set('Content-Type', 'application/json')
 
   let response: Response
   const timeout = new AbortController()
   const timer = setTimeout(() => timeout.abort(), TIMEOUT_MS)
   try {
-    response = await fetch(API_URL + path, { ...init, headers, signal: timeout.signal })
+    response = await fetch(url, { ...init, headers, signal: timeout.signal })
   } catch {
     // no answer at all: the request may or may not have been done on the server
-    throw new ApiError(0, { title: 'Server unavailable' }, null)
+    throw new ApiError(0, { title: unavailable }, null)
   } finally {
     clearTimeout(timer)
   }
@@ -222,23 +227,28 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<{ body:
   } catch {
     body = null
   }
-  if (response.status === 401 && sent && session === sent) {
-    // logged out elsewhere or expired: forget the token and go to the login page
-    setSession(null)
-    onUnauthorized?.()
-  }
+  onStatus?.(response.status)
   if (!response.ok) {
     const problem: Problem =
       body && typeof body === 'object' ? (body as Problem) : { title: `HTTP ${response.status}`, detail: text.slice(0, 200) }
-    const retryAfter = Number(response.headers.get('Retry-After'))
-    throw new ApiError(
-      response.status,
-      problem,
-      response.headers.get('X-Request-ID'),
-      Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : null,
-    )
+    throw new ApiError(response.status, problem, response.headers.get('X-Request-ID'), retryAfterOf(response.headers))
   }
   return { body: body as T, headers: response.headers }
+}
+
+function request<T>(path: string, init: RequestInit = {}): Promise<{ body: T; headers: Headers }> {
+  const sent = session
+  return sendJson<T>(API_URL + path, init, {
+    token: sent?.access_token ?? null,
+    unavailable: 'Server unavailable',
+    onStatus: (status) => {
+      if (status === 401 && sent && session === sent) {
+        // logged out elsewhere or expired: forget the token and go to the login page
+        setSession(null)
+        onUnauthorized?.()
+      }
+    },
+  })
 }
 
 function bookingPath(id: string): string {
@@ -253,7 +263,6 @@ export const api = {
   /** Deletes the session on the server; the old token gets 401 everywhere after it. Safe to repeat. */
   logout: () => request<null>('/v1/auth/logout', { method: 'POST' }).then(() => undefined),
 
-  me: () => request<Me>('/v1/me').then((r) => r.body),
 
   garages: () => request<{ items: Garage[] }>('/v1/garages').then((r) => r.body.items),
   catalog: (): Promise<Catalog> =>
