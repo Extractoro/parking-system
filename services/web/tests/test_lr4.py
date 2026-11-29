@@ -13,7 +13,7 @@ deleted at the end of the run, so the Web catalog does not list the garage.
 import os
 import time
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 
 import httpx
 import pytest

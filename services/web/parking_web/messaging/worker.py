@@ -69,8 +69,9 @@ async def _open_barrier(client: httpx.AsyncClient, op: dict[str, Any], data: dic
         retry_after = None
         try:
             r = await client.post(url, json=body, headers={"Idempotency-Key": op["id"]})
-            if r.status_code == 200 and r.json().get("status") in ("accepted", "rejected"):
-                return r.json()
+            answer = r.json() if r.status_code == 200 else {}
+            if answer.get("status") in ("accepted", "rejected"):
+                return answer
             reason, retry_after = f"http-{r.status_code}", r.headers.get("Retry-After")
         except httpx.TimeoutException:
             reason = "timeout"

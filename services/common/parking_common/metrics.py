@@ -56,12 +56,14 @@ class RouteHistogram:
         return "\n".join(lines) + "\n"
 
 
-def _percentile(values: list[float], q: int) -> float | None:
+def _percentiles(values: list[float], *qs: int) -> list[float | None]:
+    """The q-th percentiles of `values`, sorted once."""
     if not values:
-        return None
+        return [None for _ in qs]
     if len(values) == 1:
-        return round(values[0], 1)
-    return round(statistics.quantiles(values, n=100, method="inclusive")[q - 1], 1)
+        return [round(values[0], 1) for _ in qs]
+    cuts = statistics.quantiles(values, n=100, method="inclusive")
+    return [round(cuts[q - 1], 1) for q in qs]
 
 
 class LatencyWindow:
@@ -92,11 +94,7 @@ class LatencyWindow:
             in_flight = self._in_flight
         return {
             "uptime_s": round(time.time() - self._started, 1),
-            "latency_ms": {
-                "p50": _percentile(values, 50),
-                "p95": _percentile(values, 95),
-                "p99": _percentile(values, 99),
-            },
+            "latency_ms": dict(zip(("p50", "p95", "p99"), _percentiles(values, 50, 95, 99), strict=True)),
             "http_in_flight": in_flight,
             "responses": statuses,
         }

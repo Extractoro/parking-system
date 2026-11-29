@@ -22,6 +22,11 @@ from .jsonlog import log
 
 _SANE_ID = re.compile(r"^[A-Za-z0-9._:-]{1,128}$")
 
+
+def request_id_of(incoming: str) -> str:
+    """X-Request-ID of the request when it looks sane, otherwise a new one."""
+    return incoming if _SANE_ID.match(incoming) else str(uuid.uuid4())
+
 Before = Callable[[Request], Awaitable[Response | None]]
 OnFinish = Callable[[Request, str, int, float], None]
 
@@ -35,8 +40,7 @@ def install(
     server_timing: bool = False,
 ) -> None:
     async def observe(request: Request, call_next: RequestResponseEndpoint) -> Response:
-        incoming = request.headers.get("x-request-id", "")
-        request_id = incoming if _SANE_ID.match(incoming) else str(uuid.uuid4())
+        request_id = request_id_of(request.headers.get("x-request-id", ""))
         request.state.request_id = request_id
 
         started = time.perf_counter()
