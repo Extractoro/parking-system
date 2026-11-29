@@ -1,4 +1,0 @@
-
-== 4 connections without notifications kept 80 s through nginx (proxy_read_timeout 60 s): none is closed
-{ 'gateway-b': 2, 'gateway-a': 2 }
-final: { 'gateway-b': 2, 'gateway-a': 2 } errors: 0; not connected: 0

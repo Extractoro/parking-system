@@ -1,4 +1,0 @@
-scenarios={'passed': 1} requests=14 skipped_starts=0
-results: runs\web-lr2-idempotency-20261128-122202
-scenarios {'passed': 1} statuses {'200': 8, '201': 2, '422': 1, '400': 1, '428': 1, '412': 1} p95_s 0.16646619996754453
-by label: {('cancel', '200'): 1, ('cancel-again', '200'): 1, ('get', '200'): 1, ('hours', '200'): 3, ('key-first', '201'): 1, ('key-other-body', '422'): 1, ('key-repeat', '201'): 1, ('login', '200'): 1, ('no-key', '400'): 1, ('patch', '200'): 1, ('patch-no-if-match', '428'): 1, ('patch-stale', '412'): 1}

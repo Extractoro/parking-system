@@ -27,8 +27,6 @@ x-server: &server
     CLIENT_ORIGIN: ${WEB_CLIENT_ORIGIN:-http://localhost:5173}
     INVARIANT_MODE: ${INVARIANT_MODE:-protected}
     POOL_SIZE: ${POOL_SIZE:-10}
-    RATE_LIMIT_PER_MIN: ${RATE_LIMIT_PER_MIN:-120}
-    JWT_REVOCATION: ${JWT_REVOCATION:-on}
     SESSION_TTL_H: ${SESSION_TTL_H:-8}
     FAULTS: "on"
   depends_on:
@@ -475,11 +473,25 @@ services:
       - "mkdir -p /data/spark-events && exec spark-class org.apache.spark.deploy.history.HistoryServer"
     ports:
       - "${SPARK_HISTORY_PORT:-18080}:18080"
-  # DPC lab 4 (O4.1): one-off generator of the Parquet history straight into the data volume.
-  #   docker compose run --rm generator                                       # small: 1e5 rows, seed 909
+  # The small data of DPC labs 4 and 5 in the volume, made on the first `docker compose up` (seconds) and skipped
+  # when present: the Parquet history small (1e5 rows, seed 909) and the event sets
+  # /data/events/{normal,duplicates,late,control}.jsonl. The stream waits for it. Again: docker compose run --rm datasets
+  # The big set of O4.4/O4.5 (1e7 rows, about a minute) by hand:
   #   docker compose run --rm generator --out /data/c09/big --rows 10000000 --jobs 4
-  # DPC lab 5 (O5.1): the event sets /data/events/{normal,duplicates,late,control}.jsonl
-  #   docker compose run --rm --entrypoint sh generator /tools/generator/events_c09.sh
+  datasets:
+    <<: *spark
+    restart: "no"
+    volumes:
+      - data:/data
+      - ./tools:/tools:ro
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        set -e
+        g="python /tools/generator/generate_history.py /tools/generator/spec.c09.json --extend /tools/generator/columns.c09.py"
+        [ -d /data/c09/small/history ] || $$g --out /data/c09/small
+        [ -f /data/events/control.jsonl ] || sh /tools/generator/events_c09.sh
+  # the generator of the kit by hand (other sizes): docker compose run --rm generator --out /data/c09/x --rows N
   generator:
     <<: *spark
     profiles: ["tools"]
@@ -533,6 +545,8 @@ services:
       broker-init:
         condition: service_completed_successfully
       migrate:
+        condition: service_completed_successfully
+      datasets:
         condition: service_completed_successfully
       spark-master:
         condition: service_started
