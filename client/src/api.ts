@@ -198,7 +198,7 @@ export function setUnauthorizedHandler(handler: (() => void) | null): void {
 }
 
 /** One HTTP request of the client (Web and DPC): a timeout, the JSON body, a failed answer -> ApiError with
- *  the Problem Details, X-Request-ID and Retry-After. `beforeError` sees the status of every answer first. */
+ *  the Problem Details, X-Request-ID and Retry-After. `onStatus` sees the status of every answer first. */
 export async function sendJson<T>(
   url: string,
   init: RequestInit,
