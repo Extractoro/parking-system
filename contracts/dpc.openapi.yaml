@@ -534,6 +534,58 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
+  /v1/panel/runs:
+    get:
+      operationId: listPanelRuns
+      summary: Запуски потокової задачі (сторінка Panel клієнта)
+      description: |
+        Рядки `panel_run`, найновіші спершу: тема, файл подій, вікно, watermark, час старту і кількість
+        фіналізованих вікон запуску.
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+      responses:
+        "200":
+          description: Запуски
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [run_id, topic, window_minutes, watermark_minutes, started_at, windows]
+                      properties:
+                        run_id: { type: string }
+                        topic: { type: string }
+                        events_file: { type: [string, "null"] }
+                        window_minutes: { type: integer }
+                        watermark_minutes: { type: integer }
+                        started_at: { type: string, format: date-time }
+                        windows: { type: integer }
+              example:
+                items:
+                  - run_id: main
+                    topic: barrier-events
+                    events_file: /data/events/normal.jsonl
+                    window_minutes: 5
+                    watermark_minutes: 5
+                    started_at: "2026-11-18T14:30:01.120Z"
+                    windows: 48
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
   /v1/panel:
     get:
       operationId: getPanel
@@ -656,6 +708,18 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/GenerationRefused"
+        "503":
+          description: |
+            Тайм-аут інструкції бази (5 с), `tariff-busy`: нічого не записано; координатор повторює реєстрацію
+            з тим самим поколінням (повтор того самого власника й покоління дає `repeated`).
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
 
   /v1/tariff/{garage_id}:
     put:

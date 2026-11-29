@@ -4,11 +4,12 @@
 // last 20 operations of the resource with accepted / rejected and the reason (GET /v1/history) and the one-command
 // check of the history (GET /v1/history/check).
 
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { ApiError } from './api'
+import { useCallback, useRef, useState } from 'react'
 import { dpc, type Coordinator, type HistoryCheck, type HistoryRow, type Tariff } from './dpc'
 import { money } from './format'
-import { AlertIcon, CheckCircle, Wifi } from './icons'
+import { CheckCircle } from './icons'
+import { DpcProblemAlert } from './components'
+import { usePolling } from './usePolling'
 
 const POLL_MS = 1000
 const HISTORY_LIMIT = 20
@@ -31,31 +32,13 @@ function clock(iso: string): string {
   return new Date(iso).toISOString().slice(11, 23)
 }
 
+/** Problem Details of the DPC api in plain words: the slugs of this page. */
+const COORDINATOR_PROBLEMS: Record<string, [string, string]> = {
+  'etcd-unavailable': ['etcd is not running', 'Start it with docker compose up -d etcd.'],
+}
+
 function Problem({ error }: { error: unknown }) {
-  if (error instanceof ApiError && error.status === 0) {
-    return (
-      <div className="alert alert-warn" role="status">
-        <Wifi color="var(--accent)" />
-        <span>The DPC service is unavailable. Start it with docker compose up -d api etcd coordinator-a coordinator-b.</span>
-      </div>
-    )
-  }
-  const e = error instanceof ApiError ? error : null
-  const slug = (e?.problem.type ?? '').split('/').pop()
-  const text: Record<string, [string, string]> = {
-    'etcd-unavailable': ['etcd is not running', 'Start it with docker compose up -d etcd.'],
-    unauthorized: ['Wrong API token', 'Set VITE_DPC_TOKEN in client/.env.local.'],
-  }
-  const [title, detail] = text[slug ?? ''] ?? [e?.problem.title ?? 'Something went wrong', e?.problem.detail ?? String(error)]
-  return (
-    <div className="alert alert-danger" role="alert">
-      <AlertIcon color="var(--danger)" size={20} />
-      <div className="alert-body">
-        <strong>{title}</strong>
-        <span>{detail}</span>
-      </div>
-    </div>
-  )
+  return <DpcProblemAlert error={error} texts={COORDINATOR_PROBLEMS} start="docker compose up -d api etcd coordinator-a coordinator-b" />
 }
 
 export default function CoordinatorPage() {
@@ -86,19 +69,7 @@ export default function CoordinatorPage() {
     }
   }, [scope])
 
-  useEffect(() => {
-    alive.current = true
-    let timer: ReturnType<typeof setTimeout>
-    const loop = async () => {
-      await poll()
-      if (alive.current) timer = setTimeout(loop, POLL_MS)
-    }
-    void loop()
-    return () => {
-      alive.current = false
-      clearTimeout(timer)
-    }
-  }, [poll])
+  usePolling(alive, poll, POLL_MS)
 
   const registered = new Map((coordinator?.registered ?? []).map((r) => [r.garage_id, r]))
 

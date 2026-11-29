@@ -45,6 +45,7 @@ from ..api import service
 from ..application import tickets
 from ..domain import events
 from ..messaging import broker
+from ..messaging.retrying import decode
 
 POLICY_VIOLATION = 1008
 SERVICE_RESTART = 1012
@@ -111,11 +112,12 @@ async def _send(conn: Conn, frame: dict) -> None:
 
 
 async def on_message(record: ConsumerRecord) -> None:
+    message = decode(record)
     try:
-        message = json.loads(record.value)
         kind, data = message["type"], message["data"]
-    except (TypeError, ValueError, KeyError):
-        log("message.undecodable", topic=record.topic, partition=record.partition, offset=record.offset)
+    except (TypeError, KeyError):  # None (not JSON, logged by decode) or not an event
+        if message is not None:
+            log("message.undecodable", topic=record.topic, partition=record.partition, offset=record.offset)
         return
 
     if kind == events.NOTIFICATION_CREATED:

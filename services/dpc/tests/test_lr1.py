@@ -52,6 +52,7 @@ def test_full_queue_429_not_stored(api, db):
         if a.status_code == 429:
             assert a.headers["Retry-After"] == "1"
             assert a.json()["type"].endswith("/queue-full")
+            assert a.headers.get("X-Request-ID")  # the fast path keeps the request id like every answer
     refused = [eid for a, eid in zip(answers, ids) if a.status_code == 429]
     stored = db.execute("SELECT count(*) AS n FROM entry_request WHERE event_id = ANY(%s)", (refused,)).fetchone()
     assert stored["n"] == 0

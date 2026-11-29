@@ -112,3 +112,22 @@ def test_repeated_micro_batch_overwrites_the_same_window(db):
     finally:
         db.execute("DELETE FROM panel_window WHERE run_id = %s", (run,))
         db.execute("DELETE FROM panel_run WHERE run_id = %s", (run,))
+
+
+def test_runs_lists_a_run_with_its_windows(api, db):
+    """GET /v1/panel/runs: the Panel page of the client picks a run from it (newest first, with the window count)."""
+    import uuid
+
+    run = f"t-{uuid.uuid4().hex[:10]}"
+    db.execute("INSERT INTO panel_run (run_id, topic, window_minutes, watermark_minutes) VALUES (%s, 't', 5, 2)", (run,))
+    db.execute("""INSERT INTO panel_window (run_id, garage_id, window_start, window_end, entries, exits, batch_id)
+                  VALUES (%s, 'mall', '2026-11-16T07:00Z', '2026-11-16T07:05Z', 3, 1, 0)""", (run,))
+    try:
+        r = api.get("/v1/panel/runs?limit=200")
+        assert r.status_code == 200, r.text
+        mine = [x for x in r.json()["items"] if x["run_id"] == run]
+        assert mine and mine[0]["windows"] == 1 and mine[0]["watermark_minutes"] == 2
+        assert api.get("/v1/panel/runs?limit=0").status_code in (400, 422)
+    finally:
+        db.execute("DELETE FROM panel_window WHERE run_id = %s", (run,))
+        db.execute("DELETE FROM panel_run WHERE run_id = %s", (run,))

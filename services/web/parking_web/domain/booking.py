@@ -4,7 +4,6 @@ import re
 from datetime import datetime
 
 MAX_HOURS = 24
-SPOT_TYPES = ("regular", "ev")
 
 # the short id shown to people: the first group of the uuid, 8 hex digits (0411a5b7 of 0411a5b7-e29d-...)
 _SHORT_ID = re.compile(r"^#?([0-9a-fA-F]{8})$")

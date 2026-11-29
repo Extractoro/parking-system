@@ -2,11 +2,12 @@
 // polls GET /v1/reports/main while the job runs and shows the published rows next to the independent reference
 // (GET /v1/reports/main/reference), compared by garage_id: counts and sums exactly, the average within 1e-9.
 
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { ApiError } from './api'
+import { useCallback, useRef, useState } from 'react'
 import { dpc, type Report, type ReportReference, type ReportRow } from './dpc'
 import { money } from './format'
-import { AlertIcon, CheckCircle, Spinner, Wifi } from './icons'
+import { CheckCircle, Spinner } from './icons'
+import { DpcProblemAlert } from './components'
+import { usePolling } from './usePolling'
 
 const POLL_RUNNING_MS = 1000
 const POLL_IDLE_MS = 5000
@@ -32,36 +33,21 @@ function compareAll(rows: ReportRow[], ref: ReportReference | null) {
   return { diffs, ok, extra }
 }
 
+/** Problem Details of the DPC api in plain words: the slugs of this page. */
+const REPORT_PROBLEMS: Record<string, [string, string]> = {
+  'report-running': ['A report is already running', 'Wait for it to finish: the page shows its state.'],
+  'runner-unavailable': ['Spark is not running', 'Start it with docker compose up -d spark-master spark-worker-1 spark-worker-2 spark-runner.'],
+  'no-data': ['No data set', 'Generate it with docker compose run --rm datasets.'],
+}
+
 function Problem({ error }: { error: unknown }) {
-  if (error instanceof ApiError && error.status === 0) {
-    return (
-      <div className="alert alert-warn" role="status">
-        <Wifi color="var(--accent)" />
-        <span>The DPC service is unavailable. Start it with docker compose up -d api spark-runner.</span>
-      </div>
-    )
-  }
-  const e = error instanceof ApiError ? error : null
-  const slug = (e?.problem.type ?? '').split('/').pop()
-  const text: Record<string, [string, string]> = {
-    'report-running': ['A report is already running', 'Wait for it to finish: the page shows its state.'],
-    'runner-unavailable': ['Spark is not running', 'Start it with docker compose up -d spark-master spark-worker-1 spark-worker-2 spark-runner.'],
-    'no-data': ['No data set', 'Generate it with docker compose run --rm generator.'],
-    unauthorized: ['Wrong API token', 'Set VITE_DPC_TOKEN in client/.env.local.'],
-  }
-  const [title, detail] = text[slug ?? ''] ?? [e?.problem.title ?? 'Something went wrong', e?.problem.detail ?? String(error)]
-  return (
-    <div className="alert alert-danger" role="alert">
-      <AlertIcon color="var(--danger)" size={20} />
-      <div className="alert-body">
-        <strong>{title}</strong>
-        <span>{detail}</span>
-      </div>
-    </div>
-  )
+  return <DpcProblemAlert error={error} texts={REPORT_PROBLEMS} start="docker compose up -d api spark-runner" />
 }
 
 const setName = (facts?: string | null) => (facts ? facts.split('/').slice(-2, -1)[0] : '–')
+
+/** Faster while a report job runs. */
+const nextPollMs = (r: { job: { state: string } } | null) => (r?.job.state === 'running' ? POLL_RUNNING_MS : POLL_IDLE_MS)
 
 export default function ReportPage() {
   const [report, setReport] = useState<Report | null>(null)
@@ -100,19 +86,7 @@ export default function ReportPage() {
     }
   }, [loadReference])
 
-  useEffect(() => {
-    alive.current = true
-    let timer: ReturnType<typeof setTimeout>
-    const loop = async () => {
-      const r = await poll()
-      if (alive.current) timer = setTimeout(loop, r?.job.state === 'running' ? POLL_RUNNING_MS : POLL_IDLE_MS)
-    }
-    void loop()
-    return () => {
-      alive.current = false
-      clearTimeout(timer)
-    }
-  }, [poll])
+  usePolling(alive, poll, nextPollMs)
 
   async function refresh() {
     setStarting(true)

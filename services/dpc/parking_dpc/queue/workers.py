@@ -13,7 +13,7 @@ from ..application import entries
 from . import state as queue
 
 
-async def worker(n: int) -> None:
+async def worker() -> None:
     st = queue.get()
     while True:
         job = await st.queue.get()  # an idle worker sleeps here without CPU

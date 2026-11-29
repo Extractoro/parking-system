@@ -38,7 +38,7 @@ async def connect_ray() -> None:
             await asyncio.sleep(2)
 
 
-async def worker(n: int) -> None:
+async def worker() -> None:
     """A worker of the queue in EXECUTION=ray: first a free slot of the dispatcher, then a request. While
     IN_FLIGHT_LIMIT tasks are unfinished no worker takes a request, so they stay in the bounded queue
     (and the queue answers 429 when it is full): a slow execution does not submit tasks without limit."""

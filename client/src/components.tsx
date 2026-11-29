@@ -2,6 +2,7 @@ import type { MouseEvent, ReactNode } from 'react'
 import { ApiError } from './api'
 import { AlertIcon, LogoMark, Wifi } from './icons'
 import type { Me } from './api'
+import { problemSlug } from './retry'
 import type { View } from './shared'
 import { hrefWith } from './useUrlState'
 
@@ -71,6 +72,9 @@ export function Header({
           </NavLink>
           <NavLink to="report" current={view === 'report'} onNavigate={onNavigate}>
             Report
+          </NavLink>
+          <NavLink to="panel" current={view === 'panel'} onNavigate={onNavigate}>
+            Panel
           </NavLink>
           <NavLink to="coordinator" current={view === 'coordinator'} onNavigate={onNavigate}>
             Coordinator
@@ -174,6 +178,31 @@ export function ProblemAlert({ error, onRetry, children }: { error: unknown; onR
             </div>
           </details>
         )}
+      </div>
+    </div>
+  )
+}
+
+/** Problem Details of the DPC api in plain words. `texts`: the slugs of the page -> [title, detail];
+ *  `start`: the command that starts what the page needs, shown when the service does not answer. */
+export function DpcProblemAlert({ error, texts, start }: { error: unknown; texts: Record<string, [string, string]>; start: string }) {
+  if (error instanceof ApiError && error.status === 0) {
+    return (
+      <div className="alert alert-warn" role="status">
+        <Wifi color="var(--accent)" />
+        <span>The DPC service is unavailable. Start it with {start}.</span>
+      </div>
+    )
+  }
+  const e = error instanceof ApiError ? error : null
+  const all: Record<string, [string, string]> = { ...texts, unauthorized: ['Wrong API token', 'Set VITE_DPC_TOKEN in client/.env.local.'] }
+  const [title, detail] = all[problemSlug(error) ?? ''] ?? [e?.problem.title ?? 'Something went wrong', e?.problem.detail ?? String(error)]
+  return (
+    <div className="alert alert-danger" role="alert">
+      <AlertIcon color="var(--danger)" size={20} />
+      <div className="alert-body">
+        <strong>{title}</strong>
+        <span>{detail}</span>
       </div>
     </div>
   )

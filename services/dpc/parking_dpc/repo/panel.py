@@ -17,3 +17,15 @@ async def windows(conn: AsyncConnection, run_id: str) -> list[dict[str, Any]]:
         (run_id,),
     )
     return await cur.fetchall()
+
+
+async def runs(conn: AsyncConnection, limit: int) -> list[dict[str, Any]]:
+    """The runs of the streaming job, newest first, with the number of their finalized windows."""
+    cur = await conn.execute(
+        """SELECT r.run_id, r.topic, r.events_file, r.window_minutes, r.watermark_minutes, r.started_at,
+                  count(w.run_id) AS windows
+             FROM panel_run r LEFT JOIN panel_window w ON w.run_id = r.run_id
+            GROUP BY r.run_id ORDER BY r.started_at DESC, r.run_id LIMIT %s""",
+        (limit,),
+    )
+    return await cur.fetchall()

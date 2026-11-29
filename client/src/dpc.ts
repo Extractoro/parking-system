@@ -4,11 +4,10 @@
 // The DPC api is called directly on :8000 with the API token (Authorization: Bearer); CORS allows
 // DPC_CLIENT_ORIGIN. Errors are Problem Details, the same ApiError as the Web client.
 
-import { ApiError, type Problem } from './api'
+import { sendJson } from './api'
 
-export const DPC_URL: string = import.meta.env.VITE_DPC_URL ?? 'http://localhost:8000'
+const DPC_URL: string = import.meta.env.VITE_DPC_URL ?? 'http://localhost:8000'
 const DPC_TOKEN: string = import.meta.env.VITE_DPC_TOKEN ?? 'dev-token'
-const TIMEOUT_MS = 10000
 
 /** Garages of the DPC demo data (migration 903); dpc-race is the test garage of the race experiment. */
 export const DPC_GARAGES = [
@@ -48,7 +47,7 @@ export interface GarageState {
   execution?: 'local' | 'ray'
 }
 
-export interface EntryCreate {
+interface EntryCreate {
   event_id: string
   garage_id: string
   plate: string
@@ -99,7 +98,7 @@ export interface ComputeJob {
   finished_at: string | null
 }
 
-export type ReportJobState = 'running' | 'done' | 'failed' | 'none' | 'unknown'
+type ReportJobState = 'running' | 'done' | 'failed' | 'none' | 'unknown'
 
 export interface ReportRow {
   garage_id: string
@@ -185,33 +184,28 @@ export interface HistoryCheck {
   violations: ({ kind: 'stale-accepted' | 'tariff-mismatch'; garage_id: string } & Record<string, unknown>)[]
 }
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<{ body: T; headers: Headers }> {
-  const headers = new Headers(init.headers)
-  headers.set('Authorization', `Bearer ${DPC_TOKEN}`)
-  if (init.body) headers.set('Content-Type', 'application/json')
-  const timeout = new AbortController()
-  const timer = setTimeout(() => timeout.abort(), TIMEOUT_MS)
-  let response: Response
-  try {
-    response = await fetch(DPC_URL + path, { ...init, headers, signal: timeout.signal })
-  } catch {
-    throw new ApiError(0, { title: 'DPC service unavailable' }, null)
-  } finally {
-    clearTimeout(timer)
-  }
-  const text = await response.text()
-  let body: unknown = null
-  try {
-    body = text ? JSON.parse(text) : null
-  } catch {
-    body = null
-  }
-  if (!response.ok) {
-    const problem: Problem = body && typeof body === 'object' ? (body as Problem) : { title: `HTTP ${response.status}` }
-    const retryAfter = Number(response.headers.get('Retry-After'))
-    throw new ApiError(response.status, problem, response.headers.get('X-Request-ID'), retryAfter > 0 ? retryAfter : null)
-  }
-  return { body: body as T, headers: response.headers }
+/** DPC lab 5: a run of the streaming job (GET /v1/panel/runs). */
+export interface PanelRun {
+  run_id: string
+  topic: string
+  events_file: string | null
+  window_minutes: number
+  watermark_minutes: number
+  started_at: string
+  windows: number
+}
+
+/** A finalized window: entries and exits of a garage in [window_start, window_end). */
+export interface PanelWindow {
+  garage_id: string
+  window_start: string
+  window_end: string
+  entries: number
+  exits: number
+}
+
+function request<T>(path: string, init: RequestInit = {}): Promise<{ body: T; headers: Headers }> {
+  return sendJson<T>(DPC_URL + path, init, { token: DPC_TOKEN, unavailable: 'DPC service unavailable' })
 }
 
 /** ISO 8601 UTC with Z and milliseconds, the format fixed in the DPC contract. */
@@ -250,6 +244,12 @@ export const dpc = {
   report: () => request<Report>('/v1/reports/main').then((r) => r.body),
 
   reportReference: () => request<ReportReference>('/v1/reports/main/reference').then((r) => r.body),
+
+  /** DPC lab 5: the runs of the streaming job, its finalized windows and the same windows without Spark. */
+  panelRuns: () => request<{ items: PanelRun[] }>('/v1/panel/runs').then((r) => r.body.items),
+  panel: (run: string) => request<{ windows: PanelWindow[] }>(`/v1/panel?run=${encodeURIComponent(run)}`).then((r) => r.body.windows),
+  panelBatch: (run: string) =>
+    request<{ windows: PanelWindow[] }>(`/v1/panel/batch?run=${encodeURIComponent(run)}`).then((r) => r.body.windows),
 
   coordinator: () => request<Coordinator>('/v1/coordinator').then((r) => r.body),
 

@@ -20,6 +20,7 @@ from parking_common.problems import Problem
 
 from .. import config, metrics
 from ..domain import integral
+from ..domain.panel import iso
 from . import pool
 
 
@@ -49,7 +50,7 @@ state = State()
 
 
 def _iso(v: datetime | None) -> str | None:
-    return v.isoformat(timespec="milliseconds").replace("+00:00", "Z") if v else None
+    return iso(v) if v else None
 
 
 def view(job: Job) -> dict[str, Any]:

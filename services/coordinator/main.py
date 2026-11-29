@@ -75,8 +75,9 @@ class Refused(Exception):
         self.body = body
 
 
-class Busy(Exception):
-    """The resource answered 503 (its statement timeout): nothing was written, the same write may be repeated."""
+class Busy(OSError):
+    """The resource answered 503 (its statement timeout, or it is shutting down): the same request may be repeated.
+    An OSError like the HTTPError it replaces, so the callers that only log network errors keep doing so."""
 
     def __init__(self, retry_after: float) -> None:
         super().__init__("busy")

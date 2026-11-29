@@ -1,6 +1,6 @@
-"""Web lab 4 (O4.1-O4.5): the long operation "open the barrier" from the request to the entry in DPC.
+"""Web lab 4 (O4.1-O4.5): the long operation "open the barrier" from the request to the entry in DPC, while a
+part of the path fails or the external system refuses.
 
-    experiments/run.sh web-lr4                  the whole path and the checks of the route
     experiments/run.sh web-lr4-publisher        ... with fault publisher_before_send armed
     experiments/run.sh web-lr4-worker           ... with fault after_external_before_commit armed
     experiments/run.sh web-lr4-rejected         the simulator refuses: the operation ends failed, no entry in DPC

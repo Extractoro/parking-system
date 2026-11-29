@@ -5,7 +5,6 @@ import math
 from typing import Any
 
 INT_FIELDS = ("sessions", "total_minutes", "revenue_minor")
-FLOAT_FIELDS = ("avg_minutes",)
 
 
 def compare(

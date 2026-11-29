@@ -1,9 +1,0 @@
-
-== O5.1: normal.jsonl and duplicates.jsonl on separate runs: the same windows
-queued 12001; acknowledged 12001; pending 0; errors 0
-scenarios {'passed': 1} statuses {'200': 9} p95_s 0.10597459995187819
-queued 12611; acknowledged 12611; pending 0; errors 0
-scenarios={'passed': 1} requests=11 skipped_starts=0
-results: runs\dpc-lr5-dedup-dups-20261128-200455
-scenarios {'passed': 1} statuses {'200': 11} p95_s 0.17605940002249554
-by label: {('batch', '200'): 1, ('panel', '200'): 10}

@@ -41,7 +41,23 @@ async def _fence(conn: AsyncConnection, garage_id: str) -> dict[str, Any]:
     return await repo.lock_fence(conn, garage_id)
 
 
+def _busy(during: str, garage_id: str, owner: str, generation: int) -> Problem:
+    """503 with Retry-After when the statement timeout cancels the transaction (the fence row is held too long or
+    the database is busy): nothing was written, not even the history row, so the coordinator repeats the same
+    request with the same generation and the fence decides it then."""
+    log("tariff.timeout", during=during, garage_id=garage_id, owner=owner, generation=generation)
+    return Problem(503, "tariff-busy", "Tariff operation timed out",
+                   "Nothing was written; repeat the request with the same generation", headers={"Retry-After": "1"})
+
+
 async def register_generation(garage_id: str, owner: str, generation: int) -> dict[str, Any]:
+    try:
+        return await _register_generation(garage_id, owner, generation)
+    except QueryCanceled:
+        raise _busy("register", garage_id, owner, generation) from None
+
+
+async def _register_generation(garage_id: str, owner: str, generation: int) -> dict[str, Any]:
     async with db.connection() as conn, conn.transaction():
         fence = await _fence(conn, garage_id)
         current = fence["generation"]
@@ -62,16 +78,10 @@ async def register_generation(garage_id: str, owner: str, generation: int) -> di
 
 
 async def write_tariff(garage_id: str, minor_per_hour: int, owner: str, generation: int) -> dict[str, Any]:
-    """503 with Retry-After when the statement timeout cancels the transaction (the fence row is held too long or
-    the database is busy): nothing was written, not even the history row, so the coordinator repeats the same write
-    with the same generation and the fence decides it then."""
     try:
         return await _write_tariff(garage_id, minor_per_hour, owner, generation)
     except QueryCanceled:
-        log("tariff.timeout", garage_id=garage_id, owner=owner, generation=generation)
-        raise Problem(503, "tariff-busy", "Tariff write timed out",
-                      "Nothing was written; repeat the write with the same generation",
-                      headers={"Retry-After": "1"}) from None
+        raise _busy("write", garage_id, owner, generation) from None
 
 
 async def _write_tariff(garage_id: str, minor_per_hour: int, owner: str, generation: int) -> dict[str, Any]:

@@ -14,7 +14,6 @@ data/
 rows.csv
 state.jsonl
 runs/
-results/raw/
 
 # Local environments and dependencies
 .venv/
@@ -44,9 +43,6 @@ docs/reports/out/~$*
 # Internal working material: stage plans and lab reports stay local only
 docs/plans/
 docs/reports/
-
-# Packages for DL (tools/report/submit.sh)
-submit/
 
 # course guides (methodology PDFs): local only, not for the repository
 docs/guides/

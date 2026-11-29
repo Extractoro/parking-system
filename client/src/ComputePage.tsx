@@ -1,7 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { ApiError } from './api'
 import { dpc, type ComputeJob, type ComputeParams, type ComputeResult, type Method, type SumMode } from './dpc'
-import { AlertIcon, CheckCircle, Spinner, Wifi } from './icons'
+import { CheckCircle, Spinner } from './icons'
+import { sleep } from './retry'
+import { DpcProblemAlert } from './components'
+import { usePolling } from './usePolling'
 
 const POLL_MS = 200
 const LIST_MS = 2000
@@ -14,37 +17,18 @@ const MODES: { id: SumMode; label: string }[] = [
   { id: 'none', label: 'shared, no lock' },
 ]
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const fmt = (v: number, digits = 6) => v.toLocaleString('en-US', { maximumFractionDigits: digits })
 const sci = (v: number) => (v === 0 ? '0' : v.toExponential(2))
 const sec = (v: number) => `${v.toFixed(3)} s`
 
+/** Problem Details of the DPC api in plain words: the slugs of this page. */
+const COMPUTE_PROBLEMS: Record<string, [string, string]> = {
+  'compute-busy': ['Another computation is running', 'Only one computation runs at a time. Try again in a moment.'],
+  'invalid-request': ['Check the parameters', 'a < b within 0-14, n from 1 to 10^9, Simpson needs an even n.'],
+}
+
 function ComputeProblem({ error }: { error: unknown }) {
-  if (error instanceof ApiError && error.status === 0) {
-    return (
-      <div className="alert alert-warn" role="status">
-        <Wifi color="var(--accent)" />
-        <span>The DPC service is unavailable. Start it with docker compose up -d api.</span>
-      </div>
-    )
-  }
-  const e = error instanceof ApiError ? error : null
-  const slug = (e?.problem.type ?? '').split('/').pop()
-  const text: Record<string, [string, string]> = {
-    'compute-busy': ['Another computation is running', 'Only one computation runs at a time. Try again in a moment.'],
-    'invalid-request': ['Check the parameters', 'a < b within 0-14, n from 1 to 10^9, Simpson needs an even n.'],
-    unauthorized: ['Wrong API token', 'Set VITE_DPC_TOKEN in client/.env.local.'],
-  }
-  const [title, detail] = text[slug ?? ''] ?? [e?.problem.title ?? 'Something went wrong', e?.problem.detail ?? String(error)]
-  return (
-    <div className="alert alert-danger" role="alert">
-      <AlertIcon color="var(--danger)" size={20} />
-      <div className="alert-body">
-        <strong>{title}</strong>
-        <span>{detail}</span>
-      </div>
-    </div>
-  )
+  return <DpcProblemAlert error={error} texts={COMPUTE_PROBLEMS} start="docker compose up -d api" />
 }
 
 /** POST (waiting out 429 compute-busy), then poll the job until it is no longer running. */
@@ -188,15 +172,7 @@ export default function ComputePage() {
     }
   }, [])
 
-  useEffect(() => {
-    alive.current = true
-    void refresh()
-    const timer = setInterval(() => void refresh(), LIST_MS)
-    return () => {
-      alive.current = false
-      clearInterval(timer)
-    }
-  }, [refresh])
+  usePolling(alive, refresh, LIST_MS)
 
   function params(p: 1 | 2 | 4 = workers): ComputeParams {
     return { a: Number(a), b: Number(b), n: Number(n), workers: p, method, mode }

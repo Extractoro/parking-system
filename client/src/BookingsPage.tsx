@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError, api, type Booking, type Garage, type Operation, type OperationAnswer } from './api'
 import { NavLink, ProblemAlert } from './components'
-import { problemSlug, withRetries } from './retry'
+import { problemSlug, sleep, withRetries } from './retry'
 import { bookingCode, type View } from './shared'
 import { Calendar, CheckCircle, Plus, Spinner } from './icons'
 import { dayNumber, dayOf, hoursLabel, money, monthShort, time } from './format'
@@ -146,9 +146,6 @@ function BookingActions({
 const POLL_DEFAULT_S = 2
 const ENTERED_POLLS = 15 // after "Opened": read the booking until DPC records the entry (~30 s)
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((r) => setTimeout(r, ms))
-}
 
 /** Open the barrier (lab 4): POST .../entries -> 202 -> GET Location while Retry-After says so ->
  *  "Opened" or the reason of the refusal; then the booking is read again until DPC has the entry

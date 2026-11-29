@@ -29,23 +29,16 @@ T = 14.0  # hours of the working day
 OMAX = 81.0  # peak occupancy, cars: spots of the garage mall in the demo data (decision P16)
 BLOCK = 1_000_000  # nodes per numpy block of the local mode
 SHARED_BLOCK = 1_000  # nodes per shared update of the none / lock modes: many small updates
-METHODS = ("midpoint", "trapezoid", "simpson")
-MODES = ("none", "lock", "local")
-ORDERS = ("forward", "reverse")
 
 
 def coefficient(omax: float = OMAX) -> float:
     return 16.0 * omax / T**4
 
 
-def occupancy(t: float, omax: float = OMAX) -> float:
-    """O(t), cars at hour t."""
-    return coefficient(omax) * (t * (T - t)) ** 2
-
-
 def reference(a: float, b: float, omax: float = OMAX) -> float:
     """F(b) - F(a) in exact rational arithmetic, rounded once to float."""
-    tt, c = Fraction(14), Fraction(16) * Fraction(omax) / Fraction(14) ** 4
+    tt = Fraction(T)
+    c = Fraction(16) * Fraction(omax) / tt**4
 
     def antiderivative(t: Fraction) -> Fraction:
         return c * (tt**2 * t**3 / 3 - tt * t**4 / 2 + t**5 / 5)
