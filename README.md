@@ -281,6 +281,7 @@ relay передає відкритий шлагбаум у DPC. Обробни�
 | SIGTERM із повною чергою | `queue/lifecycle.py` | `docker compose stop api` | `api.draining`, `api.drained` | прийняті запити доводяться до кінцевого стану |
 | аварія потокової задачі | checkpoint `/data/checkpoints/<run>` | `docker compose kill stream` | - | `docker compose up -d stream` продовжує з checkpoint |
 | пауза власника ролі | оренда etcd 5 с | `docker compose pause coordinator-a` на 9 с | `role.lost`, `tariff.write ... reason stale` | роль переходить до іншого координатора |
+| тайм-аут запису тарифу | `statement_timeout` 5 с, `tariff/service.py` | рядок `fence` утримується довше 5 с (`test_lr6.py`) | `tariff.timeout`, у координатора `tariff.retry` | 503 `tariff-busy` з `Retry-After: 1`, нічого не записано; координатор повторює той самий запис із тим самим поколінням |
 
 ## Що взято з каркасів
 

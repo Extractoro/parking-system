@@ -707,6 +707,19 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/GenerationRefused"
+        "503":
+          description: |
+            Тайм-аут інструкції бази (5 с; рядок `fence` утримується довго або база перевантажена), `tariff-busy`.
+            Транзакцію скасовано, нічого не записано (і в історію теж); координатор повторює той самий запис із
+            тим самим поколінням після `Retry-After`.
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
 
   /v1/tariff:
     get:

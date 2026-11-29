@@ -75,6 +75,14 @@ class Refused(Exception):
         self.body = body
 
 
+class Busy(Exception):
+    """The resource answered 503 (its statement timeout): nothing was written, the same write may be repeated."""
+
+    def __init__(self, retry_after: float) -> None:
+        super().__init__("busy")
+        self.retry_after = retry_after
+
+
 def api(method: str, path: str, body: dict[str, Any] | None = None) -> dict[str, Any]:
     request = urllib.request.Request(
         API_URL + path, method=method, data=None if body is None else json.dumps(body).encode(),
@@ -86,6 +94,12 @@ def api(method: str, path: str, body: dict[str, Any] | None = None) -> dict[str,
     except urllib.error.HTTPError as error:
         if error.code == 409:
             raise Refused(json.loads(error.read() or b"{}")) from None
+        if error.code == 503:
+            try:
+                retry_after = float(error.headers.get("Retry-After", "1"))
+            except ValueError:
+                retry_after = 1.0
+            raise Busy(retry_after) from None
         raise
 
 
@@ -182,6 +196,22 @@ def register(lease: Lease, generation: int) -> list[str]:
     return [] if lease.lost.is_set() else garages
 
 
+def put_tariff(lease: Lease, garage: str, minor: int, generation: int) -> bool:
+    """PUT the tariff; on 503 (the resource timed out, nothing written) the SAME write with the SAME generation
+    again after Retry-After, while the role is held. False when the role was lost or the process stops meanwhile.
+    409 (Refused) goes to the caller."""
+    body = {"minor_per_hour": minor, "owner": INSTANCE, "generation": generation}
+    while True:
+        try:
+            api("PUT", f"/v1/tariff/{garage}", body)
+            return True
+        except Busy as busy:
+            log("tariff.retry", garage_id=garage, minor_per_hour=minor, generation=str(generation),
+                retry_after=busy.retry_after)
+            if stop.wait(busy.retry_after) or lease.lost.is_set():
+                return False
+
+
 def write_tariffs(lease: Lease, generation: int, garages: list[str]) -> None:
     """The work of the owner until the role is lost: never writes after `lost` is seen, but a write that was
     already prepared goes out - the resource, not this process, refuses it."""
@@ -196,8 +226,8 @@ def write_tariffs(lease: Lease, generation: int, garages: list[str]) -> None:
                     occupied=state["occupied"], spots=state["spots"])
                 if WRITE_GAP_MS:
                     time.sleep(WRITE_GAP_MS / 1000)  # the gap between the check and the write (O6.3)
-                api("PUT", f"/v1/tariff/{garage}", {"minor_per_hour": minor, "owner": INSTANCE,
-                                                    "generation": generation})
+                if not put_tariff(lease, garage, minor, generation):
+                    return
                 log("tariff.write", garage_id=garage, minor_per_hour=minor, generation=str(generation),
                     accepted=True)
             except Refused as refused:
