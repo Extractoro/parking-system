@@ -1,15 +1,15 @@
 """DPC lab 5: the batch calculation of the panel (O5.5) on the control example of the kit and edge cases.
 
 The first tests are pure (app/panel_batch.py, no stand); the last one compares /v1/panel with /v1/panel/batch on
-the stand after the main run (docker compose up -d stream, events of normal.jsonl sent to barrier-events;
-README, DPC lab 5) and is skipped when the stream has written nothing yet.
+the stand after the main run (docker compose up: the service events-feed sends normal.jsonl to barrier-events
+once, README, DPC lab 5); it waits up to MAIN_WAIT_S for the first windows and fails when there are none, as the
+check of the teacher would.
 """
 
 import json
 import sys
+import time
 from pathlib import Path
-
-import pytest
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -70,11 +70,18 @@ def test_late_event_in_file_is_counted_by_batch():
         "2026-11-16T07:00:00.000Z", "2026-11-16T07:05:00.000Z"]
 
 
+MAIN_WAIT_S = 180  # a fresh stand: Spark starts, events-feed sends the set, the next micro-batches finalize it
+
+
 def test_stream_panel_equals_batch(api):
-    stream = api.get("/v1/panel", params={"run": "main"})
-    assert stream.status_code == 200
-    if not stream.json()["windows"]:
-        pytest.skip("the main run has written no windows yet")
+    deadline = time.monotonic() + MAIN_WAIT_S
+    while True:
+        stream = api.get("/v1/panel", params={"run": "main"})
+        assert stream.status_code == 200
+        if stream.json()["windows"] or time.monotonic() > deadline:
+            break
+        time.sleep(5)
+    assert stream.json()["windows"], "the main run has no windows: is events-feed done (docker compose logs events-feed)?"
     batch = api.get("/v1/panel/batch", params={"run": "main"})
     assert batch.status_code == 200
     keys = ("garage_id", "window_start", "window_end", "entries", "exits")

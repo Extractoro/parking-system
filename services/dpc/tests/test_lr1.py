@@ -180,3 +180,18 @@ def test_invariant_after_200_parallel_requests(api, db):
 def test_health_without_token():
     r = httpx.get(f"{BASE}/health")
     assert r.status_code == 200 and r.json()["status"] == "ok"
+
+
+def test_nul_character_is_invalid_input(api, garage):
+    """PostgreSQL text cannot hold U+0000: such a value is the client's error (400), not a crash (500).
+    A path with %00 names no request and no garage (404)."""
+    body = {"event_id": "a\x00b", "garage_id": garage, "plate": "AA0001BB", "direction": "in",
+            "event_time": now_iso()}
+    r = api.post("/v1/entries", json=body)
+    assert r.status_code == 400 and r.json()["type"].endswith("/invalid-request"), r.text
+    for path in ("/v1/entries", "/v1/history", "/v1/history/check"):
+        r = api.get(path, params={"garage_id": "x\x00"})
+        assert r.status_code == 400, (path, r.text)
+    for path in ("/v1/entries/%00", "/v1/garage/%00"):
+        assert api.get(path).status_code == 404, path
+    assert api.get(f"/v1/garage/{garage}").json()["invariant_ok"] is True

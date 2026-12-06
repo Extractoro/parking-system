@@ -7,6 +7,7 @@ the same format. Which statuses and types your API uses is part of your contract
 
 from typing import Any
 
+import psycopg
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -16,6 +17,10 @@ from . import config
 from .jsonlog import log
 
 MEDIA_TYPE = "application/problem+json"
+NUL_DETAIL = "Text values must not contain the NUL character (U+0000)"
+
+# the answer to invalid input of this part, set by install(); crash() needs it for the NUL check
+_invalid = {"status": 422, "title": "Invalid request data"}
 
 
 class Problem(Exception):
@@ -57,6 +62,7 @@ def install(app: FastAPI, *, invalid_status: int = 422, invalid_title: str = "In
     """Exception handlers. Invalid input is a choice of each contract: Web answers 400 malformed-json for a
     body that is not JSON and 422 invalid-request otherwise (the defaults); DPC answers 400 invalid-request
     for both (invalid_status=400, invalid_title="Invalid request", malformed_json=False)."""
+    _invalid.update(status=invalid_status, title=invalid_title)
 
     @app.exception_handler(Problem)
     async def on_problem(request: Request, exc: Problem) -> JSONResponse:
@@ -85,8 +91,23 @@ def install(app: FastAPI, *, invalid_status: int = 422, invalid_title: str = "In
         return crash(request, exc)
 
 
+def is_nul_text(exc: BaseException) -> bool:
+    """psycopg refuses to send a str with U+0000: PostgreSQL text cannot hold it. Such a value came from the
+    request (a query parameter or a field of the body), so it is invalid input, not a server error."""
+    return isinstance(exc, psycopg.DataError) and "NUL (0x00)" in str(exc)
+
+
+def nul_text(request: Request) -> JSONResponse:
+    log("request.nul_text")
+    problem = Problem(_invalid["status"], "invalid-request", _invalid["title"], NUL_DETAIL)
+    return problem.response(request.url.path)
+
+
 def crash(request: Request, exc: Exception) -> JSONResponse:
     """500 for an unexpected error. The middleware calls it itself: the handler of Exception
-    runs outside all middleware, and its answer would have no X-Request-ID."""
+    runs outside all middleware, and its answer would have no X-Request-ID.
+    A NUL character in a text value is the client's error: the answer to invalid input of the part."""
+    if is_nul_text(exc):
+        return nul_text(request)
     log("request.crash", error=type(exc).__name__)  # the type only: messages may contain data
     return Problem(500, "internal-error", "Internal server error").response(request.url.path)

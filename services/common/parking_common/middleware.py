@@ -7,6 +7,9 @@ X-Instance tells the client which instance answered. The log line has the route 
   before(request)    a Response to answer at once (Web: 503 while draining), or None to go on
   on_start()         a request begins (counters of requests in flight)
   on_finish(request, route, status, elapsed_ms)   metrics of the part
+
+A path with the NUL character (%00) names no resource: PostgreSQL text cannot hold U+0000, so no id
+contains it. Such a request gets 404 at once, before the route sends the id to the database.
 """
 
 import re
@@ -49,7 +52,10 @@ def install(
             on_start()
         try:
             try:
-                response = await before(request) if before else None
+                if "\x00" in request.url.path:
+                    response = problems.Problem(404, "not-found", "Not Found").response(request.url.path)
+                else:
+                    response = await before(request) if before else None
                 if response is None:
                     response = await call_next(request)
             except Exception as exc:  # noqa: BLE001 - the answer is built here, so it gets the headers below

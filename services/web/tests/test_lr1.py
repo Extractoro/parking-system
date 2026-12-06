@@ -233,3 +233,33 @@ def test_health_and_request_id():
         r = httpx.get(f"{base}/health", headers={"X-Request-ID": "lr1-test-req-1"})
         assert r.status_code == 200 and r.json()["status"] == "ok"
         assert r.headers["x-request-id"] == "lr1-test-req-1"
+
+
+def test_invalid_input_is_4xx_not_500(api, users):
+    """Values the database or the calendar cannot hold are refused as invalid input (422), and a path with
+    %00 names no booking (404 problem+json from the app): the contract has no 500 for them. nginx refuses
+    %00 in the path itself (400 text/html) before the app, so through BASE only "no 5xx" is checked."""
+    for body in ({"level_id": "mall-1", "hours": 1, "plate": "AA12\x0034BB"},
+                 {"level_id": "mall-\x001", "hours": 1, "plate": "AA1234BB"},
+                 {"level_id": "mall-1", "hours": 1, "plate": "AA1234BB", "from_hour": "0001-01-01T00:00:00+14:00"}):
+        r = api.post("/v1/bookings", json=body, headers=headers(users[0]))
+        assert r.status_code == 422, (body, r.text)
+    patch_headers = {**auth(users[0]), "If-Match": '"1"'}
+    for base, expect_404 in ((APP_A, True), (BASE, False)):
+        r_get = httpx.get(f"{base}/v1/bookings/%00", headers=auth(users[0]))
+        r_patch = httpx.patch(f"{base}/v1/bookings/%00", json={"plate": "AA1234BB"}, headers=patch_headers)
+        for r in (r_get, r_patch):
+            if expect_404:
+                assert r.status_code == 404, (base, r.text)
+                assert r.headers["content-type"].startswith("application/problem+json"), (base, r.headers)
+            else:
+                assert r.status_code < 500, (base, r.status_code, r.text)
+
+
+def test_hours_day_is_a_date_string(api):
+    """The contract says `day`: string, format date. A number of seconds (0 = 1970-01-01) or another
+    spelling of the date is refused."""
+    for bad in ("0", "1700000000", "2027-6-15", "2027-06-15T00:00:00"):
+        r = api.get("/v1/levels/mall-1/hours", params={"day": bad})
+        assert r.status_code == 422, (bad, r.text)
+    assert api.get("/v1/levels/mall-1/hours", params={"day": "2027-06-15"}).status_code == 200

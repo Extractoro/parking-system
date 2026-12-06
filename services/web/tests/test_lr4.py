@@ -199,3 +199,14 @@ def test_8_status_entered_comes_from_the_entries_of_dpc(api, db, level):
     assert db.execute("SELECT status FROM booking WHERE id = %s", (b["id"],)).fetchone()["status"] == "confirmed"
     r = open_barrier(api, user, b["id"])
     assert r.status_code == 409 and slug(r) == "already-entered"
+
+
+def test_entry_body_must_be_an_object(api, db):
+    """The body of POST /v1/bookings/{id}/entries is optional, `type: object` in the contract: another JSON
+    value is 422, a body that is not JSON is 400; nothing is started."""
+    user = make_user(db)
+    url = f"/v1/bookings/{uuid.uuid4()}/entries"
+    for raw, status in (("[]", 422), ('"x"', 422), ("1", 422), ("not json", 400)):
+        r = api.post(url, content=raw, headers={**headers(user), "Content-Type": "application/json"})
+        assert r.status_code == status, (raw, r.text)
+    assert api.post(url, json={}, headers=headers(user)).status_code == 404  # an object passes to the booking check

@@ -528,9 +528,9 @@ services:
       - "-c"
       - "mkdir -p /data/spark-events && exec spark-submit --master spark://spark-master:7077 --conf spark.ui.port=4041 --conf
         spark.cores.max=1 --conf spark.executor.memory=1g /jobs/stream.py"
-    # lab 5: the main run reads barrier-events (run main, checkpoint /data/checkpoints/main); the runs of the
-    # experiments are separate containers of this service with their own topic, RUN_ID and checkpoint
-    # (experiments/dpc_lr5.py, README section of DPC lab 5)
+    # lab 5: the main run reads barrier-events (run main, checkpoint /data/checkpoints/main), fed once with
+    # normal.jsonl by events-feed; the runs of the experiments are separate containers of this service with
+    # their own topic, RUN_ID and checkpoint (experiments/run.sh dpc-lr5-*, README section of DPC lab 5)
     environment:
       <<: *spark-env
       EVENTS_TOPIC: ${STREAM_TOPIC:-${EVENTS_TOPIC:-barrier-events}}
@@ -551,6 +551,25 @@ services:
         condition: service_completed_successfully
       spark-master:
         condition: service_started
+
+  # lab 5 (O5.2): the base set normal.jsonl into barrier-events once, in file order, for the main run of the
+  # stream; skipped when the topic already has messages (services/analytics/jobs/feed.py). Local Spark, one-off
+  events-feed:
+    <<: *spark
+    restart: "no"
+    command:
+      - "sh"
+      - "-c"
+      - "mkdir -p /data/spark-events && exec spark-submit --master local[1] --conf spark.driver.memory=512m
+        --conf spark.ui.enabled=false /jobs/feed.py"
+    environment:
+      <<: *spark-env
+      EVENTS_FILE: /data/events/normal.jsonl
+    depends_on:
+      broker-init:
+        condition: service_completed_successfully
+      datasets:
+        condition: service_completed_successfully
 
   etcd:
     image: quay.io/coreos/etcd:v3.7.2

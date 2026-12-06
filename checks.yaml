@@ -15,8 +15,9 @@ web:
     - "ws://localhost:8091"
     - "ws://localhost:8092"
   # lab 4: the long operation POST /v1/bookings/{id}/entries (x-course: long-operation) needs a booking of
-  # the CURRENT hour (entry only inside the booked interval), the example `normal` gets 409 outside-interval;
-  # the simulator is the kit one with the default route POST /admin/unavailable (simulator_down not set)
+  # the CURRENT hour (entry only inside the booked interval): the example `normal` of POST /v1/bookings has no
+  # from_hour, so it starts at the current hour; `scarce` and `missing` keep a fixed hour of 2027.
+  # The simulator is the kit one with the default route POST /admin/unavailable (simulator_down not set)
   # lab 3: roles of GET /v1/me are the default ones (user, staff); demo logins user1, user2, staff1 (migration 904)
   # services: {app-a: web-app-a, app-b: web-app-b}
 dpc:
@@ -34,8 +35,9 @@ dpc:
   # Data: docker compose run --rm generator; Spark: spark-master, spark-worker-1, spark-worker-2, spark-runner.
   reports: {wait_field: job.state, field: rows, keys: [garage_id], tolerance: 1.0e-9}
   # lab 5: GET /v1/panel (run main, finalized windows of the service stream over barrier-events) and
-  # /v1/panel/batch (the same JSONL without Spark); events: docker compose run --rm --entrypoint sh generator
-  # /tools/generator/events_c09.sh, then uv run experiments/dpc_lr5.py main (normal.jsonl -> barrier-events)
+  # /v1/panel/batch (the same JSONL without Spark). The base set needs no manual step: `datasets` writes
+  # /data/events/normal.jsonl and the one-off service events-feed sends it into the empty barrier-events once
+  # (its last event, tick, finalizes the last window); the panel is ready about a minute after docker compose up
   panel: {field: windows, keys: [garage_id, window_start], ignore_fields: [batch_id, written_at]}
   # lab 6: the role /roles/tariff-manager in etcd holds the name of the coordinator (= its service); lease TTL 5 s,
   # renewed every 1.5 s; GET /v1/history/check -> ok (no accepted write of an older generation after a newer one was
@@ -50,6 +52,9 @@ dpc:
 # The booking has no from_hour: it starts at the current hour, so the entry is inside its interval.
 # The entry reaches DPC through the relay (entry.opened -> POST /v1/entries of DPC with event_id = operation id);
 # status entered of the booking is computed by Web from the entry table of DPC.
+# Repeatable: the plate stays in the garage after a run, and DPC refuses a second entry of a car that is inside
+# (already-inside). So the second step first lets AA1234KB out of center (event_id = the new booking id, unique
+# per run); when the car is not inside, DPC accepts the request (202) and rejects the exit as not-inside.
 scenario:
   - name: web-book
     part: web
@@ -63,6 +68,18 @@ scenario:
     idempotent: true
     status: 201
     save: booking
+  - name: dpc-exit-previous-run
+    part: dpc
+    method: POST
+    path: /v1/entries
+    body:
+      event_id: "{booking}"
+      garage_id: center
+      plate: AA1234KB
+      direction: out
+      event_time: "2026-12-01T00:00:00.000Z"
+    idempotent: true
+    status: 202
   - name: web-open-barrier
     part: web
     user: user1

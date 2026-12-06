@@ -19,19 +19,20 @@ from . import deps
 router = APIRouter(prefix="/v1", dependencies=[Depends(deps.require_token)])
 
 OWNER = Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_.-]+$")
+BIGINT_MAX = 2**63 - 1  # generation is a bigint column (fence, tariff, tariff_history): larger is invalid input
 GARAGE = Query(None, min_length=1, max_length=64)
 
 
 class Registration(BaseModel):
     garage_id: str = Field(min_length=1, max_length=64)
     owner: str = OWNER
-    generation: int = Field(gt=0)
+    generation: int = Field(gt=0, le=BIGINT_MAX)
 
 
 class TariffWrite(BaseModel):
     minor_per_hour: int = Field(gt=0, le=10_000_000)
     owner: str = OWNER
-    generation: int = Field(gt=0)
+    generation: int = Field(gt=0, le=BIGINT_MAX)
 
 
 @router.post("/tariff/generations")

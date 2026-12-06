@@ -45,7 +45,10 @@ class BookingCreate(BaseModel):
         if v is None:
             return v
         # checked on the instant, not on the wall clock: 10:00+05:30 is 04:30 UTC, not an hour start
-        utc = v.astimezone(UTC)
+        try:
+            utc = v.astimezone(UTC)
+        except OverflowError:  # 0001-01-01T00:00+14:00 is before year 1 in UTC
+            raise ValueError("is out of the supported range") from None
         if utc.minute or utc.second or utc.microsecond:
             raise ValueError("must be the start of an hour (minutes and seconds = 0)")
         # technical range: the interval end (+24 h) and the local day must stay representable
